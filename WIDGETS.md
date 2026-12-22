@@ -1,61 +1,61 @@
-# Créer un widget
+# Create a widget
 
-Un widget est un dossier contenant un fichier `widget.json`, dans `%APPDATA%\Vitrail\widgets\`.
-Galerie › **Mes créations** ouvre ce dossier et y place un exemple s'il est vide. Vitrail relit le fichier à chaque enregistrement ;
-en cas d'erreur, le widget affiche la ligne à corriger.
+A widget is a folder containing a `widget.json` file, in `%APPDATA%\Vitrail\widgets\`.
+Gallery › **My creations** opens that folder and adds an example if it is empty. Vitrail reads the file again each time you save it;
+if there is a mistake, the widget shows the line to fix.
 
 ```json
 {
   "name": "Bitcoin",
-  "description": "Cours en euros",
+  "description": "Price in euros",
   "sizes": ["S"],
-  "options": [{ "key": "coin", "label": "Monnaie", "type": "choice", "default": "BTC", "choices": ["BTC", "ETH"] }],
+  "options": [{ "key": "coin", "label": "Coin", "type": "choice", "default": "BTC", "choices": ["BTC", "ETH"] }],
   "sources": { "api": { "type": "http", "url": "https://api.coinbase.com/v2/prices/{option.coin}-EUR/spot", "every": 120 } },
   "sample": { "api": { "data": { "amount": "60000" } } },
   "layout": { "type": "column", "children": [
     { "type": "text", "text": "{option.coin}", "weight": "bold", "color": "AccentText" },
-    { "type": "text", "text": "{api.data.amount|#,0} €", "size": 26 }
+    { "type": "text", "text": "€{api.data.amount|#,0}", "size": 26 }
   ] }
 }
 ```
 
-## Fichier
-`name` (obligatoire), `description`, `glyph` (code Segoe Fluent Icons), `category`, `sizes` (`S`, `M`, `L`), `options`, `sources`,
-`sample` (données de l'aperçu), `layout`, et `layouts` pour un contenu propre à une taille (`{ "S": …, "L": … }`).
-Types d'option : `text`, `choice`, `bool`, `folder`, `date`.
+## File
+`name` (required), `description`, `glyph` (Segoe Fluent Icons code), `category`, `sizes` (`S`, `M`, `L`), `options`, `sources`,
+`sample` (preview data), `layout`, and `layouts` for content specific to one size (`{ "S": …, "L": … }`).
+Option types: `text`, `choice`, `bool`, `folder`, `date`.
 
 ## Sources
-| `type` | Champs disponibles | Réglages |
+| `type` | Available fields | Settings |
 |---|---|---|
-| `http` | Le JSON renvoyé par le site | `url`, `every` (300 s, 30 au moins) |
-| `file` | Le JSON du fichier, ou `text` pour les autres | `path` complet, `every` (10 s) |
+| `http` | The JSON returned by the site | `url`, `every` (300 s, at least 30) |
+| `file` | The file's JSON, or `text` for other files | full `path`, `every` (10 s) |
 | `time` | `now` | `every` |
-| `system` | `cpu`, `memory`, `disk`, `battery` (de 0 à 1), `memoryUsed`, `memoryTotal`, `diskFree` (Go), `plugged` | `every` |
+| `system` | `cpu`, `memory`, `disk`, `battery` (0 to 1), `memoryUsed`, `memoryTotal`, `diskFree` (GB), `plugged` | `every` |
 | `discord` | `running`, `known`, `unread`, `dot`, `access`, `recent` (`from`, `text`, `at`) | `every` (4 s) |
 
-Limites : 2 Mo par lecture. Dans `url`, seules les options sont remplacées. Un clic n'ouvre que des liens `https`, `http` ou `discord`.
+Limits: 2 MB per read. In `url`, only options are filled in. A click can only open `https`, `http` or `discord` links.
 
-## Données dans un texte
-`{source.champ.0.nom}`, avec un format .NET facultatif : `{api.prix|0.00}`, `{time.now|HH:mm}`, `{pc.cpu|0 %}`, `{x.nom|upper}`.
+## Data in text
+`{source.field.0.name}`, with an optional .NET format: `{api.price|0.00}`, `{time.now|HH:mm}`, `{pc.cpu|0%}`, `{x.name|upper}`.
 
-## Blocs
-| `type` | Champs |
+## Blocks
+| `type` | Fields |
 |---|---|
 | `text` | `text`, `size`, `weight` (`light`, `medium`, `semibold`, `bold`), `wrap` |
 | `icon` | `glyph`, `size` |
 | `image` | `url`, `size`, `radius` |
-| `ring`, `bar`, `spark` | `value`, `max` (1 par défaut), `size` ; `ring` accepte des `children` au centre |
-| `button` | `glyph`, `text` (infobulle), `click` |
-| `list` | `items`, `limit`, `gap`, `template` (données dans `item`) |
+| `ring`, `bar`, `spark` | `value`, `max` (1 by default), `size`; `ring` accepts `children` in its centre |
+| `button` | `glyph`, `text` (tooltip), `click` |
+| `list` | `items`, `limit`, `gap`, `template` (data in `item`) |
 | `row`, `column` | `children`, `gap` |
 | `grid` | `children`, `columns` |
-| `spacer` | `size`, ou `grow` |
+| `spacer` | `size`, or `grow` |
 
-Pour tous : `if` (`a.b`, `!a.b`, `a.b > 0`), `margin`, `align`, `valign` (`start`, `center`, `end`, `stretch`), `grow` (part de la place restante),
-`click` (`{ "open": "https://…" }` ou `{ "refresh": true }`). `color` : `Fg`, `Fg2`, `Fg3`, `Accent`, `AccentText` ou `#RRVVBB`.
+For all: `if` (`a.b`, `!a.b`, `a.b > 0`), `margin`, `align`, `valign` (`start`, `center`, `end`, `stretch`), `grow` (share of the remaining space),
+`click` (`{ "open": "https://…" }` or `{ "refresh": true }`). `color`: `Fg`, `Fg2`, `Fg3`, `Accent`, `AccentText` or `#RRGGBB`.
 
 ## Discord
-Aucun jeton ni mot de passe : Vitrail lit la pastille de Discord dans la barre des tâches et ses notifications Windows, sur ce PC.
-- La fenêtre de Discord doit être ouverte ou réduite, pas seulement dans la zone de notification. Windows 11 uniquement.
-- Le nombre est celui de la pastille de Discord (à laisser activée dans Discord › Notifications).
-- `recent` contient les notifications encore présentes dans Windows, pas l'historique des conversations.
+No token or password: Vitrail reads Discord's taskbar badge and its Windows notifications, on this PC.
+- The Discord window must be open or minimised, not just in the notification area. Windows 11 only.
+- The number is the one on Discord's badge (keep it enabled in Discord › Notifications).
+- `recent` holds the notifications still present in Windows, not the conversation history.

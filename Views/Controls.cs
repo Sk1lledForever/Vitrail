@@ -5,7 +5,7 @@ using System.Windows.Threading;
 
 namespace Vitrail.Views;
 
-/// <summary>Fabriques de contrôles de la fenêtre principale, aux couleurs du thème Fluent de Windows.</summary>
+/// <summary>Control factories for the main window, in the colours of Windows' Fluent theme.</summary>
 public static class Theme
 {
     static ResourceDictionary? _fluent;
@@ -57,11 +57,11 @@ public static class Theme
         </ResourceDictionary>
         """);
 
-    public static string SizeName(WidgetSize s) => s switch { WidgetSize.S => "Petit", WidgetSize.M => "Moyen", _ => "Grand" };
+    public static string SizeName(WidgetSize s) => s switch { WidgetSize.S => "Small", WidgetSize.M => "Medium", _ => "Large" };
     public static string MaterialName(Material m) => m switch
     {
-        Material.Auto => "Auto", Material.Light => "Clair", Material.Dark => "Sombre", Material.Tinted => "Teinté",
-        Material.Clear => "Transparent", _ => "Opaque"
+        Material.Auto => "Auto", Material.Light => "Light", Material.Dark => "Dark", Material.Tinted => "Tinted",
+        Material.Clear => "Clear", _ => "Solid"
     };
 
     public static TextBlock Label(string s, double size = 14, bool secondary = false, FontWeight? w = null)
@@ -86,7 +86,7 @@ public static class Theme
         return b;
     }
 
-    /// <summary>Titre de groupe suivi d'une carte qui réunit plusieurs lignes.</summary>
+    /// <summary>Group title followed by a card that holds several rows.</summary>
     public static StackPanel Section(string title, params UIElement[] rows) => Ui.Stack(Orientation.Vertical,
         Label(title, 14, false, FontWeights.SemiBold).Margin(2, 8, 0, 8), Card(Ui.Stack(Orientation.Vertical, rows)));
 
@@ -117,7 +117,7 @@ public static class Theme
 
     public static Button Button(string text, Action click, bool accent = false, string? glyph = null, string? name = null)
     {
-        // Le texte hérite de la couleur du bouton, lisible sur l'accent comme sur le gris.
+        // The text inherits the button's colour, readable on the accent as well as on grey.
         object content = text;
         if (glyph is not null)
             content = Ui.Stack(Orientation.Horizontal, new TextBlock { Text = glyph, FontFamily = Ui.Icons, FontSize = 13, VerticalAlignment = VerticalAlignment.Center },
@@ -139,7 +139,7 @@ public static class Theme
         return c;
     }
 
-    /// <summary>Cadre d'aperçu : contenu centré, recadré sur les côtés si la carte est plus étroite.</summary>
+    /// <summary>Preview frame: centred content, cropped at the sides if the card is narrower.</summary>
     public static Border Frame(FrameworkElement child, double height)
     {
         child.HorizontalAlignment = HorizontalAlignment.Center;
@@ -149,7 +149,7 @@ public static class Theme
     }
 }
 
-/// <summary>Colonnes égales, autant que la largeur le permet ; les éléments masqués ne laissent pas de trou.</summary>
+/// <summary>Equal columns, as many as the width allows; hidden items leave no gap.</summary>
 public sealed class CardGrid : Panel
 {
     const double Gap = 12;
@@ -187,7 +187,7 @@ public sealed class CardGrid : Panel
     }
 }
 
-/// <summary>Réglages à gauche et aperçu à droite ; l'aperçu passe au-dessus quand la place manque.</summary>
+/// <summary>Settings on the left and preview on the right; the preview moves on top when space is short.</summary>
 public sealed class PreviewSplit : Grid
 {
     readonly UIElement _body;
@@ -207,7 +207,7 @@ public sealed class PreviewSplit : Grid
         Refresh();
     }
 
-    /// <summary>Recrée l'aperçu en gardant les réglages, leur défilement et le focus.</summary>
+    /// <summary>Recreates the preview while keeping the settings, their scroll position and the focus.</summary>
     public void Refresh()
     {
         if (_compact is not bool compact) return;
@@ -223,7 +223,7 @@ public sealed class PreviewSplit : Grid
     }
 }
 
-/// <summary>Message temporaire en bas de la fenêtre, avec une action facultative.</summary>
+/// <summary>Temporary message at the bottom of the window, with an optional action.</summary>
 public sealed class Toast : Border
 {
     readonly TextBlock _text = Theme.Label("");
@@ -233,7 +233,7 @@ public sealed class Toast : Border
 
     public Toast()
     {
-        _act = Theme.Button("Annuler", () => { var a = _action; Hide(); a?.Invoke(); });
+        _act = Theme.Button("Undo", () => { var a = _action; Hide(); a?.Invoke(); });
         _act.Margin = new(16, 0, 0, 0);
         AutomationProperties.SetLiveSetting(_text, AutomationLiveSetting.Polite);
         Child = Ui.Grid("auto", "auto auto", _text, _act.At(0, 1));
@@ -261,7 +261,7 @@ public sealed class Toast : Border
     public void Hide() { _timer.Stop(); _action = null; Visibility = Visibility.Collapsed; }
 }
 
-/// <summary>Copie vivante d'un widget du bureau, avec son vrai contenu et son vrai fond.</summary>
+/// <summary>Live copy of a desktop widget, with its real content and its real background.</summary>
 public sealed class Mirror : Canvas
 {
     public Mirror(WidgetWindow w, double width, double height, double maxZoom)
@@ -269,14 +269,14 @@ public sealed class Mirror : Canvas
         Width = width; Height = height;
         ClipToBounds = true; IsHitTestVisible = false;
         var s = w.Surface;
-        if (!w.IsVisible) // fenêtre masquée : WPF ne met pas son contenu en page
+        if (!w.IsVisible) // hidden window: WPF does not lay out its content
         {
             s.Measure(new(s.Width, s.Height));
             s.Arrange(new(0, 0, s.Width, s.Height));
         }
         var (uw, uh) = WidgetCatalog.SizeOf(w.Model.Size);
         double zoom = Math.Min(maxZoom, Math.Min((width - 28) / uw, (height - 28) / uh));
-        double px = s.GlassW / (uw * zoom); // pixels d'écran par unité affichée ici
+        double px = s.GlassW / (uw * zoom); // screen pixels per unit shown here
         int cw = (int)Math.Ceiling(width * px), ch = (int)Math.Ceiling(height * px);
         int cx = w.X + s.GlassW / 2, cy = w.Y + s.GlassH / 2;
         Children.Add(new Image { Source = Wallpaper.At(cx, cy).Crop(cx - cw / 2, cy - ch / 2, cw, ch), Width = width, Height = height, Stretch = Stretch.Fill });

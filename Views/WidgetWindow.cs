@@ -5,10 +5,10 @@ using System.Windows.Media.Animation;
 
 namespace Vitrail.Views;
 
-/// <summary>Fenêtre transparente posée sur le bureau, derrière toutes les autres.</summary>
+/// <summary>Transparent window on the desktop, behind all the others.</summary>
 public sealed class WidgetWindow : Window
 {
-    /// <summary>Le bureau est affiché (Win+D) : les widgets passent devant lui.</summary>
+    /// <summary>The desktop is shown (Win+D): the widgets move in front of it.</summary>
     static bool _raised;
 
     readonly nint _hwnd;
@@ -43,7 +43,7 @@ public sealed class WidgetWindow : Window
         Native.SetWindowLongPtr(_hwnd, Native.GWL_EXSTYLE, Native.GetWindowLongPtr(_hwnd, Native.GWL_EXSTYLE) | Native.WS_EX_TOOLWINDOW);
         HwndSource.FromHwnd(_hwnd)!.AddHook(Hook);
 
-        // Se placer d'abord sur le bon écran pour connaître son échelle.
+        // Move to the right screen first, to know its scale.
         var (_, wa) = Model is { X: int mx, Y: int my } ? Native.MonitorAt(mx + 20, my + 20) : Native.MonitorAt(0, 0);
         Native.SetWindowPos(_hwnd, 0, Model.X ?? wa.Right - 400, Model.Y ?? wa.Top + 40, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
         Rebuild();
@@ -51,7 +51,7 @@ public sealed class WidgetWindow : Window
         Closed += (_, _) => CompositionTarget.Rendering -= Glide;
     }
 
-    /// <summary>Recrée le contenu (taille, options ou échelle modifiées).</summary>
+    /// <summary>Recreates the content (size, options or scale changed).</summary>
     public void Rebuild()
     {
         _surface = new WidgetSurface(Model, EffectiveStyle, Store.Current.Scale, false);
@@ -90,7 +90,7 @@ public sealed class WidgetWindow : Window
 
     public void Paint() => _surface.Render(Wallpaper.At(X + _surface.GlassW / 2, Y + _surface.GlassH / 2), X, Y);
 
-    /// <summary>Glisse vers la position finale avec un léger amorti, puis l'enregistre.</summary>
+    /// <summary>Glides to the final position with a slight ease-out, then saves it.</summary>
     public void GlideTo(int x, int y)
     {
         (Model.X, Model.Y) = (x, y);
@@ -106,7 +106,7 @@ public sealed class WidgetWindow : Window
         double t = Math.Min(1, (_clock.Elapsed.TotalSeconds - g.t0) / 0.24), k = 1 - Math.Pow(1 - t, 3);
         if (t >= 1) { _glide = null; CompositionTarget.Rendering -= Glide; }
         MoveTo((int)Math.Round(g.x0 + (g.x1 - g.x0) * k), (int)Math.Round(g.y0 + (g.y1 - g.y0) * k));
-        if (t >= 1) WidgetManager.OnRebuilt(this); // le fond derrière le widget a changé
+        if (t >= 1) WidgetManager.OnRebuilt(this); // the background behind the widget has changed
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -166,16 +166,16 @@ public sealed class WidgetWindow : Window
             if (act is not null) i.Click += (_, _) => act();
             return i;
         }
-        m.Items.Add(Item("Modifier le widget…", "\uE70F", () => MainWindow.Edit(this)));
+        m.Items.Add(Item("Edit widget…", "\uE70F", () => MainWindow.Edit(this)));
         var kind = WidgetCatalog.Find(Model.Kind);
         if (kind?.Sizes.Length > 1)
         {
-            var sizes = Item("Taille", "\uE740", null);
+            var sizes = Item("Size", "\uE740", null);
             foreach (var s in kind.Sizes) sizes.Items.Add(Item(Theme.SizeName(s), null, () => Resize(s), s == Model.Size));
             m.Items.Add(sizes);
         }
-        var mats = Item("Matière", "\uE790", null);
-        mats.Items.Add(Item("Style global", null, () => { Model.Style = null; Store.SaveSoon(); ApplyStyle(); }, Model.Style is null));
+        var mats = Item("Material", "\uE790", null);
+        mats.Items.Add(Item("Global style", null, () => { Model.Style = null; Store.SaveSoon(); ApplyStyle(); }, Model.Style is null));
         mats.Items.Add(new Separator());
         foreach (var k in Enum.GetValues<Material>())
             mats.Items.Add(Item(Theme.MaterialName(k), null, () =>
@@ -186,10 +186,10 @@ public sealed class WidgetWindow : Window
             }, Model.Style?.Material == k));
         m.Items.Add(mats);
         m.Items.Add(new Separator());
-        m.Items.Add(Item("Ajouter des widgets…", "\uE710", () => MainWindow.Open(AppPage.Gallery)));
-        m.Items.Add(Item("Verrouiller les positions", "\uE72E", () => WidgetManager.SetLocked(!Store.Current.Locked), Store.Current.Locked));
+        m.Items.Add(Item("Add widgets…", "\uE710", () => MainWindow.Open(AppPage.Gallery)));
+        m.Items.Add(Item("Lock positions", "\uE72E", () => WidgetManager.SetLocked(!Store.Current.Locked), Store.Current.Locked));
         m.Items.Add(new Separator());
-        m.Items.Add(Item("Retirer ce widget", "\uE74D", () => WidgetManager.Remove(Model)));
+        m.Items.Add(Item("Remove this widget", "\uE74D", () => WidgetManager.Remove(Model)));
         return m;
     }
 
@@ -220,7 +220,7 @@ public sealed class WidgetWindow : Window
         Native.SetWindowPos(_hwnd, _raised ? Native.HWND_TOPMOST : Native.HWND_BOTTOM, 0, 0, 0, 0, f);
     }
 
-    /// <summary>Appelé quand la fenêtre active change, pour suivre « Afficher le bureau ».</summary>
+    /// <summary>Called when the active window changes, to follow “Show desktop”.</summary>
     public static void OnForegroundChanged(IReadOnlyCollection<WidgetWindow> all)
     {
         if (all.Count == 0) return;

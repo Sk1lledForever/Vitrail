@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Vitrail.Widgets;
 
-/// <summary>Mesures partagées : un seul relevé par seconde, quel que soit le nombre de widgets.</summary>
+/// <summary>Shared measurements: a single reading per second, however many widgets there are.</summary>
 public static class SystemStats
 {
     static long _idle, _total, _at;
@@ -16,7 +16,7 @@ public static class SystemStats
         _at = Environment.TickCount64;
         if (Native.GetSystemTimes(out long idle, out long kernel, out long user))
         {
-            long total = kernel + user; // « kernel » inclut déjà le temps inactif
+            long total = kernel + user; // “kernel” already includes idle time
             if (_total != 0 && total > _total) _cpu = Math.Clamp(1 - (double)(idle - _idle) / (total - _total), 0, 1);
             (_idle, _total) = (idle, total);
         }
@@ -69,15 +69,15 @@ public sealed class SystemWidget : Widget
                 var t = Ui.Stack(Orientation.Vertical, Ui.Text(label, 11, "Fg2", FontWeights.Medium), val.Margin(0, -3));
                 return Ui.Grid("*", "auto *", ring, t.V(VerticalAlignment.Center).Margin(10).At(0, 1));
             }
-            Children.Add(Ui.Grid("* * *", "*", Bar("Processeur", null), Bar("Mémoire", Green).At(1), Bar("Disque", Blue).At(2)));
+            Children.Add(Ui.Grid("* * *", "*", Bar("Processor", null), Bar("Memory", Green).At(1), Bar("Disk", Blue).At(2)));
             return;
         }
-        var rings = Ui.Grid("*", "* * *", Gauge("Processeur", null, 80, 20), Gauge("Mémoire", Green, 80, 20).At(0, 1), Gauge("Disque", Blue, 80, 20).At(0, 2));
+        var rings = Ui.Grid("*", "* * *", Gauge("Processor", null, 80, 20), Gauge("Memory", Green, 80, 20).At(0, 1), Gauge("Disk", Blue, 80, 20).At(0, 2));
         if (Format == WidgetSize.M) { Children.Add(rings); return; }
         _spark = new Sparkline();
         _memText = Ui.Text("", 12.5, "Fg2", FontWeights.Medium);
         _diskText = Ui.Text("", 12.5, "Fg2", FontWeights.Medium, HorizontalAlignment.Right);
-        Children.Add(Ui.Grid("auto auto * auto", "*", rings, Ui.Text("Activité du processeur", 13, "Fg", FontWeights.SemiBold).Margin(0, 18, 0, 8).At(1),
+        Children.Add(Ui.Grid("auto auto * auto", "*", rings, Ui.Text("Processor activity", 13, "Fg", FontWeights.SemiBold).Margin(0, 18, 0, 8).At(1),
             _spark.At(2), Ui.Grid("auto", "* *", _memText, _diskText.At(0, 1)).Margin(0, 12).At(3)));
         if (Preview) for (int i = 0; i < 60; i++) _spark.Add(.35 + .2 * Math.Sin(i / 4.0) + .12 * Math.Sin(i / 1.7));
     }
@@ -87,11 +87,11 @@ public sealed class SystemWidget : Widget
         var (cpu, mem) = Preview ? (0.37, 0.58) : SystemStats.Read();
         var (disk, free) = Preview ? (0.64, 182L << 30) : SystemStats.Disk();
         double[] v = [cpu, mem, disk];
-        for (int i = 0; i < 3; i++) { _g[i].ring.Value = v[i]; _g[i].val.Text = $"{v[i] * 100:0} %"; }
+        for (int i = 0; i < 3; i++) { _g[i].ring.Value = v[i]; _g[i].val.Text = $"{v[i] * 100:0}%"; }
         if (!Preview) _spark?.Add(cpu);
         const double gb = 1 << 30;
-        if (_memText is not null) _memText.Text = Preview ? "9,3 / 16 Go" : $"{SystemStats.MemUsed / gb:0.0} / {SystemStats.MemTotal / gb:0} Go";
-        if (_diskText is not null) _diskText.Text = $"{free / gb:0} Go libres";
+        if (_memText is not null) _memText.Text = Preview ? "9.3 / 16 GB" : $"{SystemStats.MemUsed / gb:0.0} / {SystemStats.MemTotal / gb:0} GB";
+        if (_diskText is not null) _diskText.Text = $"{free / gb:0} GB free";
     }
 }
 
@@ -120,7 +120,7 @@ public sealed class BatteryWidget : Widget
         _ring.Color = !ac && v <= 0.2 ? Red : Green;
         _ring.Value = v;
         _icon.Text = none || ac ? "\uE945" : "\uE83F";
-        _pct.Text = none ? "Secteur" : $"{p.Percent} %";
-        _state.Text = none ? "Aucune batterie" : (p.Flag & 8) != 0 ? "En charge" : ac ? "Branché" : p.Life > 0 ? $"{p.Life / 3600} h {p.Life / 60 % 60:00} restantes" : "Sur batterie";
+        _pct.Text = none ? "Mains" : $"{p.Percent}%";
+        _state.Text = none ? "No battery" : (p.Flag & 8) != 0 ? "Charging" : ac ? "Plugged in" : p.Life > 0 ? $"{p.Life / 3600}h {p.Life / 60 % 60:00}m left" : "On battery";
     }
 }

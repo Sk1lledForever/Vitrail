@@ -11,10 +11,10 @@ public sealed class WidgetModel
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Kind { get; set; } = "";
     public WidgetSize Size { get; set; }
-    /// <summary>Coin supérieur gauche du verre, en pixels physiques ; null = à placer automatiquement.</summary>
+    /// <summary>Top-left corner of the glass, in physical pixels; null = place automatically.</summary>
     public int? X { get; set; }
     public int? Y { get; set; }
-    /// <summary>Style propre au widget ; null = style global.</summary>
+    /// <summary>The widget's own style; null = global style.</summary>
     public GlassStyle? Style { get; set; }
     public Dictionary<string, string> Data { get; set; } = [];
 
@@ -30,7 +30,7 @@ public sealed class Settings
     public bool Snap { get; set; } = true;
     public bool Hidden { get; set; }
     public bool AutoUpdate { get; set; } = true;
-    /// <summary>Secondes entre deux relevés d'un fond animé (Wallpaper Engine, Lively…).</summary>
+    /// <summary>Seconds between two reads of an animated wallpaper (Wallpaper Engine, Lively…).</summary>
     public double LivePeriod { get; set; } = 0.5;
 }
 
@@ -53,17 +53,34 @@ public static class Store
         try
         {
             Current = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Json) ?? new();
+            Translate(Current);
             Current.LivePeriod = Math.Clamp(Current.LivePeriod, 0.1, 60);
             Current.Scale = Math.Clamp(Current.Scale, 0.6, 1.6);
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
-            // On garde une copie du fichier illisible au lieu de l'écraser.
-            try { File.Copy(FilePath, FilePath + ".corrompu", true); } catch (IOException) { }
+            // Keep a copy of the unreadable file instead of overwriting it.
+            try { File.Copy(FilePath, FilePath + ".corrupt", true); } catch (IOException) { }
         }
     }
 
-    /// <summary>Enregistrement groupé : au plus une écriture par demi-seconde.</summary>
+    /// <summary>Option values saved by the French versions (before 1.2).</summary>
+    static readonly Dictionary<string, string> French = new()
+    {
+        ["Londres"] = "London", ["Bruxelles"] = "Brussels", ["Genève"] = "Geneva", ["Athènes"] = "Athens", ["Moscou"] = "Moscow", ["Alger"] = "Algiers",
+        ["Le Caire"] = "Cairo", ["Dubaï"] = "Dubai", ["Téhéran"] = "Tehran", ["Pékin"] = "Beijing", ["Singapour"] = "Singapore", ["Séoul"] = "Seoul",
+        ["Montréal"] = "Montreal", ["Mexico"] = "Mexico City", ["1 jour"] = "1 day",
+    };
+
+    /// <summary>Only the fixed choices are converted, never what the user typed.</summary>
+    static void Translate(Settings s)
+    {
+        foreach (var w in s.Widgets)
+            foreach (var key in w.Kind switch { "world" => new[] { "c1", "c2", "c3", "c4" }, "photos" => ["every"], _ => [] })
+                if (French.TryGetValue(w.Get(key), out var english)) w.Data[key] = english;
+    }
+
+    /// <summary>Grouped saving: at most one write every half second.</summary>
     public static void SaveSoon()
     {
         if (_timer is null)

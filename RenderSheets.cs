@@ -1,16 +1,16 @@
 namespace Vitrail;
 
-/// <summary>Mode « --render dossier » : produit les planches de contrôle et l'icône, sans toucher au bureau.</summary>
+/// <summary>“--render folder” mode: produces the check sheets and the icon without touching the desktop.</summary>
 static class RenderSheets
 {
-    /// <param name="only">« planches », « pages » ou « editeurs » pour lancer les parties en parallèle ; null = tout.</param>
+    /// <param name="only">“sheets”, “pages” or “editors” to run the parts in parallel; null = everything.</param>
     public static async Task Run(string dir, string? only = null)
     {
         Directory.CreateDirectory(dir);
-        if (only is null or "planches") Sheets(dir);
-        if (only == "planches") return;
-        Wallpaper.Init(); // vrai fond du bureau pour les aperçus de la fenêtre
-        Store.Folder = Path.Combine(dir, "data"); // ne jamais écrire dans les vrais réglages
+        if (only is null or "sheets") Sheets(dir);
+        if (only == "sheets") return;
+        Wallpaper.Init(); // the desktop's real wallpaper, for the window previews
+        Store.Folder = Path.Combine(dir, "data"); // never write to the real settings
         Widgets.Custom.Library.Load();
         await Windows(dir, only);
     }
@@ -29,21 +29,21 @@ static class RenderSheets
         bench.Render(bd, 200, 200);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < 100; i++) bench.Render(bd, 200 + i, 200);
-        File.WriteAllText(Path.Combine(dir, "perf.txt"), $"Rendu d'un grand widget (344 px) : {sw.Elapsed.TotalMilliseconds / 100:0.00} ms");
+        File.WriteAllText(Path.Combine(dir, "perf.txt"), $"Rendering a large widget (344 px): {sw.Elapsed.TotalMilliseconds / 100:0.00} ms");
 
-        Wallpaper.Init(); // vrai fond du bureau pour les aperçus de la fenêtre
+        Wallpaper.Init(); // the desktop's real wallpaper, for the window previews
         foreach (var m in new[] { Material.Clear, Material.Light, Material.Dark })
         {
             var st = new GlassStyle();
             st.ApplyMaterial(m);
-            Save(Sheet(Wallpaper.At(0, 0), st), Path.Combine(dir, $"bureau-{m}.png"));
+            Save(Sheet(Wallpaper.At(0, 0), st), Path.Combine(dir, $"desktop-{m}.png"));
         }
     }
 
-    /// <summary>Capture hors écran chaque page, large puis étroite, l'éditeur de chaque widget et les menus.</summary>
+    /// <summary>Off-screen capture of every page, wide then narrow, of each widget's editor and of the menus.</summary>
     static async Task Windows(string dir, string? only)
     {
-        // Widgets de démonstration, inscrits mais jamais affichés sur le bureau.
+        // Demo widgets, registered but never shown on the desktop.
         WidgetWindow Demo(string kind, WidgetSize size, int x, int y, params (string, string)[] data)
         {
             var w = new WidgetWindow(new() { Kind = kind, Size = size, X = x, Y = y, Data = data.ToDictionary(d => d.Item1, d => d.Item2) });
@@ -52,14 +52,14 @@ static class RenderSheets
             return w;
         }
         Demo("clock", WidgetSize.S, 100, 100);
-        Demo("notes", WidgetSize.S, 300, 100, ("text", "Arroser les plantes"));
-        Demo("notes", WidgetSize.M, 500, 100, ("text", "Idées de cadeaux\nUn livre"));
-        Demo("tasks", WidgetSize.M, 100, 300, ("items", """[{"Text":"Réserver le train","Done":false},{"Text":"Acheter du café","Done":true}]"""));
+        Demo("notes", WidgetSize.S, 300, 100, ("text", "Water the plants"));
+        Demo("notes", WidgetSize.M, 500, 100, ("text", "Gift ideas\nA book"));
+        Demo("tasks", WidgetSize.M, 100, 300, ("items", """[{"Text":"Book the train","Done":false},{"Text":"Buy coffee","Done":true}]"""));
         var last = Demo("calendar", WidgetSize.M, 500, 300);
 
         var win = new MainWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = -12000, Top = 0, ShowInTaskbar = false, ShowActivated = false, Height = 800 };
         win.Show();
-        if (only != "editeurs") foreach (var (w, h, tag, theme) in new[] { (1120, 800, "-clair", ThemeMode.Light), (1120, 800, "-sombre", ThemeMode.Dark), (640, 480, "-min", ThemeMode.System) })
+        if (only != "editors") foreach (var (w, h, tag, theme) in new[] { (1120, 800, "-light", ThemeMode.Light), (1120, 800, "-dark", ThemeMode.Dark), (640, 480, "-min", ThemeMode.System) })
         {
             win.ThemeMode = theme;
             (win.Width, win.Height) = (w, h);
@@ -67,27 +67,27 @@ static class RenderSheets
             {
                 win.Navigate(p);
                 await Task.Delay(1000);
-                Save(Shot(win), Path.Combine(dir, $"fenetre-{p}{tag}.png"));
+                Save(Shot(win), Path.Combine(dir, $"window-{p}{tag}.png"));
             }
             win.ShowEditor(last);
             await Task.Delay(600);
-            Save(Shot(win), Path.Combine(dir, $"edition{tag}.png"));
+            Save(Shot(win), Path.Combine(dir, $"editor{tag}.png"));
         }
         (win.Width, win.Height) = (1120, 800);
-        WidgetManager.Remove(last.Model); // l'éditeur se ferme et le message propose d'annuler
+        WidgetManager.Remove(last.Model); // the editor closes and the message offers to undo
         await Task.Delay(600);
-        Save(Shot(win), Path.Combine(dir, "retrait.png"));
+        Save(Shot(win), Path.Combine(dir, "removed.png"));
 
-        if (only != "pages") foreach (var k in WidgetCatalog.All) // ouvre chaque éditeur dans chaque taille
+        if (only != "pages") foreach (var k in WidgetCatalog.All) // opens every editor in every size
         {
             var w = Demo(k.Id, k.Sizes[0], 100, 100);
             w.Model.Style = new() { Material = Material.Tinted };
             foreach (var s in k.Sizes) { w.Model.Size = s; w.Rebuild(); }
             win.ShowEditor(w);
             await Task.Delay(300);
-            Save(Shot(win), Path.Combine(dir, $"edition-{k.Id.Replace(':', '-')}.png"));
+            Save(Shot(win), Path.Combine(dir, $"editor-{k.Id.Replace(':', '-')}.png"));
         }
-        foreach (var (m, name) in new[] { (last.BuildMenu(), "menu"), (Program.TrayMenu(Application.Current), "menu-zone") })
+        foreach (var (m, name) in new[] { (last.BuildMenu(), "menu"), (Program.TrayMenu(Application.Current), "menu-tray") })
         {
             m.PlacementTarget = win;
             m.IsOpen = true;

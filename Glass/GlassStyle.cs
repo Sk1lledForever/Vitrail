@@ -3,7 +3,7 @@ namespace Vitrail.Glass;
 public enum Material { Auto, Light, Dark, Tinted, Clear, Solid }
 public enum TextMode { Auto, Light, Dark }
 
-/// <summary>Tout ce qui définit l'apparence d'un widget. Les longueurs sont en DIP.</summary>
+/// <summary>Everything that defines a widget's look. Lengths are in DIPs.</summary>
 public sealed class GlassStyle
 {
     public Material Material { get; set; } = Material.Auto;
@@ -25,7 +25,7 @@ public sealed class GlassStyle
 
     public GlassStyle Clone() => (GlassStyle)MemberwiseClone();
 
-    /// <summary>Change la matière et recale l'optique ; couleurs, police et arrondi sont conservés.</summary>
+    /// <summary>Changes the material and resets the optics; colours, font and corner radius are kept.</summary>
     public void ApplyMaterial(Material m)
     {
         Material = m;
@@ -39,7 +39,7 @@ public sealed class GlassStyle
         Text = TextMode.Auto;
     }
 
-    /// <summary>« Auto » devient Clair ou Sombre selon le thème de Windows.</summary>
+    /// <summary>“Auto” becomes Light or Dark depending on the Windows theme.</summary>
     public Material Resolved => Material == Material.Auto
         ? (SystemTheme.IsLight ? Material.Light : Material.Dark) : Material;
 

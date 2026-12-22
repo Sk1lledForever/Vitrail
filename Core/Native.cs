@@ -62,7 +62,7 @@ public static partial class Native
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint FindWindowExW(nint parent, nint after, string cls, string? title);
 
-    /// <summary>Barres des tâches de tous les écrans.</summary>
+    /// <summary>Taskbars of every screen.</summary>
     public static List<nint> Taskbars()
     {
         var l = new List<nint>();
@@ -82,7 +82,7 @@ public static partial class Native
         return [.. l];
     }
 
-    /// <summary>Vrai si au moins un point du rectangle appartient à la fenêtre (elle n'est pas entièrement recouverte).</summary>
+    /// <summary>True if at least one point of the rectangle belongs to the window (it is not fully covered).</summary>
     public static bool IsExposed(nint h, RectI r)
     {
         for (int j = 1; j <= 3; j++)
@@ -100,7 +100,7 @@ public static partial class Native
 
     public static bool IsDesktop(nint h) => ClassName(h) is "Progman" or "WorkerW";
 
-    /// <summary>Vrai si le bureau est passé au-dessus de la fenêtre (Win+D).</summary>
+    /// <summary>True if the desktop has moved above the window (Win+D).</summary>
     public static bool IsDesktopAbove(nint h)
     {
         for (h = GetWindow(h, 3); h != 0; h = GetWindow(h, 3))

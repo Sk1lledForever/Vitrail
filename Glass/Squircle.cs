@@ -1,11 +1,11 @@
 namespace Vitrail.Glass;
 
-/// <summary>Rectangle à coins « continus » (norme p), comme sur macOS.</summary>
+/// <summary>Rectangle with “continuous” corners (p-norm), as on macOS.</summary>
 public static class Squircle
 {
     const double N = 2.5;
 
-    /// <summary>Distance signée approchée (négative à l'intérieur) et normale sortante. p est relatif au centre.</summary>
+    /// <summary>Approximate signed distance (negative inside) and outward normal. p is relative to the centre.</summary>
     public static double Sdf(double px, double py, double hx, double hy, double r, out double nx, out double ny)
     {
         double qx = Math.Abs(px) - (hx - r), qy = Math.Abs(py) - (hy - r);

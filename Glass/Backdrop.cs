@@ -1,6 +1,6 @@
 namespace Vitrail.Glass;
 
-/// <summary>Image de fond en pixels physiques (BGRA), placée dans les coordonnées de l'écran virtuel.</summary>
+/// <summary>Background image in physical pixels (BGRA), placed in virtual screen coordinates.</summary>
 public sealed class Backdrop(int[] pixels, int width, int height, int x, int y)
 {
     public int[] Pixels => pixels;
@@ -9,7 +9,7 @@ public sealed class Backdrop(int[] pixels, int width, int height, int x, int y)
     public int X => x;
     public int Y => y;
 
-    /// <summary>Vrai si le fond est (presque) uni : la réfraction y serait invisible.</summary>
+    /// <summary>True if the background is (almost) plain: refraction would be invisible on it.</summary>
     public bool IsFlat { get; } = ComputeFlat(pixels);
 
     static bool ComputeFlat(int[] p)
@@ -48,7 +48,7 @@ public sealed class Backdrop(int[] pixels, int width, int height, int x, int y)
 
     static Backdrop? _sample;
 
-    /// <summary>Fond de démonstration, utilisé pour les aperçus quand le bureau est uni.</summary>
+    /// <summary>Demo background, used for previews when the desktop is plain.</summary>
     public static Backdrop Sample => _sample ??= MakeSample(1920, 1080);
 
     static Backdrop MakeSample(int w, int h)

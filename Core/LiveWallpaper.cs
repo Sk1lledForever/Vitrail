@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace Vitrail.Core;
 
 /// <summary>
-/// Fonds animés (Wallpaper Engine, Lively…) : ces logiciels dessinent dans une fenêtre placée sous les icônes,
-/// que l'on relit avec PrintWindow. Seule cette fenêtre est lue, jamais les applications ni les icônes.
+/// Animated wallpapers (Wallpaper Engine, Lively…): these apps draw in a window placed under the icons,
+/// which is read back with PrintWindow. Only that window is read, never the apps or the icons.
 /// </summary>
 static class LiveWallpaper
 {
@@ -32,7 +32,7 @@ static class LiveWallpaper
     static readonly Dictionary<RectI, int[][]> _buffers = [];
     static int _flip;
 
-    /// <summary>Fenêtre qui contient un fond dessiné par un autre logiciel que l'Explorateur, ou 0.</summary>
+    /// <summary>Window holding a wallpaper drawn by something other than Explorer, or 0.</summary>
     static nint FindHost()
     {
         nint progman = FindWindowW("Progman", null);
@@ -48,7 +48,7 @@ static class LiveWallpaper
             }
             return false;
         }
-        // Windows 11 récent : WorkerW est un enfant de Progman. Versions antérieures : fenêtre de premier niveau.
+        // Recent Windows 11: WorkerW is a child of Progman. Earlier versions: a top-level window.
         for (nint c = Native.GetWindow(progman, 5); c != 0; c = Native.GetWindow(c, 2))
             if (Native.ClassName(c) == "WorkerW" && Hosts(c)) return c;
         nint found = 0;
@@ -61,7 +61,7 @@ static class LiveWallpaper
         return found;
     }
 
-    /// <summary>Lit une image du fond animé, découpée par moniteur ; null s'il n'y en a pas. Un seul appel à la fois.</summary>
+    /// <summary>Reads one frame of the animated wallpaper, split by monitor; null if there is none. One call at a time.</summary>
     public static unsafe List<Backdrop>? Capture(RectI[] monitors)
     {
         nint host = FindHost();
@@ -82,9 +82,9 @@ static class LiveWallpaper
         long total = (long)r.Width * r.Height;
         bool black = true;
         for (long i = 0; i < total && black; i += 4801) black = (src[i] & 0xFFFFFF) == 0;
-        if (black) return null; // capture refusée par le pilote ou le logiciel : on garde l'image statique
+        if (black) return null; // capture refused by the driver or the app: keep the still image
 
-        _flip ^= 1; // double tampon : l'interface lit l'un pendant que l'on remplit l'autre
+        _flip ^= 1; // double buffer: the UI reads one while the other is being filled
         var list = new List<Backdrop>();
         foreach (var m in monitors)
         {

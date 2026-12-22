@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Vitrail.Core;
 
-/// <summary>Reconstitue le fond d'écran de chaque moniteur, en pixels physiques, et signale ses changements.</summary>
+/// <summary>Rebuilds each monitor's wallpaper, in physical pixels, and reports its changes.</summary>
 public static class Wallpaper
 {
     enum Pos { Center, Tile, Stretch, Fit, Fill, Span }
@@ -37,18 +37,18 @@ public static class Wallpaper
 
     public static event Action? Changed;
 
-    /// <summary>Une nouvelle image d'un fond animé est disponible.</summary>
+    /// <summary>A new frame of an animated wallpaper is available.</summary>
     public static event Action? Frame;
 
-    /// <summary>Premier relevé, avant d'afficher quoi que ce soit.</summary>
+    /// <summary>First read, before anything is shown.</summary>
     public static void Init() => _live = LiveWallpaper.Capture(Native.Monitors());
 
-    /// <summary>Relit le fond animé en tâche de fond tant que <paramref name="needed"/> le demande.</summary>
+    /// <summary>Re-reads the animated wallpaper in the background as long as <paramref name="needed"/> asks for it.</summary>
     public static async void RunLive(Func<bool> needed)
     {
         while (true)
         {
-            // Sans fond animé, on se contente de vérifier de temps en temps s'il en apparaît un.
+            // Without an animated wallpaper, just check now and then whether one has appeared.
             await Task.Delay(TimeSpan.FromSeconds(_live is null ? 5 : Store.Current.LivePeriod));
             if (_live is not null && !needed()) continue;
             try
@@ -83,7 +83,7 @@ public static class Wallpaper
         finally { if (com is not null) Marshal.FinalReleaseComObject(com); }
     }
 
-    /// <summary>À appeler périodiquement : recharge si le fond ou la disposition des écrans a changé.</summary>
+    /// <summary>Call periodically: reloads if the wallpaper or the screen layout has changed.</summary>
     public static async Task PollAsync()
     {
         if (_busy) return;
@@ -108,7 +108,7 @@ public static class Wallpaper
         return _cache[(m.Left, m.Top)] = Load(m);
     }
 
-    /// <summary>Fond pour les aperçus : le vrai s'il a du relief, sinon une image de démonstration.</summary>
+    /// <summary>Wallpaper for previews: the real one if it has some detail, otherwise a demo image.</summary>
     public static Backdrop ForPreview
     {
         get { var b = At(0, 0); return b.IsFlat ? Backdrop.Sample : b; }
@@ -170,7 +170,7 @@ public static class Wallpaper
 
 public static class Images
 {
-    /// <summary>Charge une image sans verrouiller le fichier, en appliquant l'orientation EXIF.</summary>
+    /// <summary>Loads an image without locking the file, applying its EXIF orientation.</summary>
     public static BitmapSource Load(string file, int maxWidth)
     {
         using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

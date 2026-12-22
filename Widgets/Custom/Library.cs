@@ -3,7 +3,7 @@ using System.Windows.Threading;
 
 namespace Vitrail.Widgets.Custom;
 
-/// <summary>Widgets personnels : un dossier par widget dans « widgets », relu dès qu'un fichier change.</summary>
+/// <summary>Custom widgets: one folder per widget in “widgets”, read again as soon as a file changes.</summary>
 public static class Library
 {
     const string FileName = "widget.json", Prefix = "custom:";
@@ -13,10 +13,10 @@ public static class Library
     public static string Folder => Path.Combine(Store.Folder, "widgets");
     public static IEnumerable<WidgetKind> Kinds => _loaded.Values.Select(x => x.Kind).OrderBy(k => k.Name, StringComparer.CurrentCultureIgnoreCase);
 
-    /// <summary>Types ajoutés, modifiés ou supprimés.</summary>
+    /// <summary>Kinds added, changed or deleted.</summary>
     public static event Action<IReadOnlySet<string>>? Changed;
 
-    /// <summary>Widget livré avec Vitrail, décrit dans le même format.</summary>
+    /// <summary>Widget shipped with Vitrail, described in the same format.</summary>
     public static WidgetKind BuiltIn(string id)
     {
         using var s = typeof(Library).Assembly.GetManifestResourceStream($"Vitrail.{id}.json")!;
@@ -35,7 +35,7 @@ public static class Library
             var ui = Dispatcher.CurrentDispatcher;
             var settle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
             settle.Tick += (_, _) => { settle.Stop(); Load(); };
-            void Soon() => ui.BeginInvoke(() => { settle.Stop(); settle.Start(); }); // les éditeurs écrivent souvent en plusieurs fois
+            void Soon() => ui.BeginInvoke(() => { settle.Stop(); settle.Start(); }); // editors often write in several steps
             _watcher = new(Folder) { IncludeSubdirectories = true };
             _watcher.Changed += (_, _) => Soon(); _watcher.Created += (_, _) => Soon();
             _watcher.Deleted += (_, _) => Soon(); _watcher.Renamed += (_, _) => Soon(); _watcher.Error += (_, _) => Soon();
@@ -59,7 +59,7 @@ public static class Library
                         string json = File.ReadAllText(file);
                         next[id] = _loaded.TryGetValue(id, out var old) && old.Json == json ? old : (json, Read(id, json));
                     }
-                    // Fichier en cours d'écriture : on garde la version précédente, un nouvel événement suivra.
+                    // File being written: keep the previous version, another event will follow.
                     catch (IOException) when (_loaded.ContainsKey(id)) { next[id] = _loaded[id]; }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Write(e); }
                 }
@@ -75,21 +75,21 @@ public static class Library
         try { return ToKind(id, Definition.Parse(json)); }
         catch (JsonException e)
         {
-            string where = e.LineNumber is { } n ? $"Ligne {n + 1} : " : "";
-            return new(id, id[Prefix.Length..], where + e.Message, "\uE783", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new BrokenWidget(where + e.Message)) { Category = "Perso" };
+            string where = e.LineNumber is { } n ? $"Line {n + 1}: " : "";
+            return new(id, id[Prefix.Length..], where + e.Message, "\uE783", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new BrokenWidget(where + e.Message)) { Category = "Custom" };
         }
     }
 
-    /// <summary>Crée un exemple si le dossier est vide, puis l'ouvre dans l'Explorateur.</summary>
+    /// <summary>Creates an example if the folder is empty, then opens it in Explorer.</summary>
     public static void OpenFolder()
     {
         try
         {
             if (!Directory.Exists(Folder) || !Directory.EnumerateDirectories(Folder).Any())
             {
-                string dir = Path.Combine(Folder, "exemple");
+                string dir = Path.Combine(Folder, "example");
                 Directory.CreateDirectory(dir);
-                using var s = typeof(Library).Assembly.GetManifestResourceStream("Vitrail.exemple.json")!;
+                using var s = typeof(Library).Assembly.GetManifestResourceStream("Vitrail.example.json")!;
                 File.WriteAllText(Path.Combine(dir, FileName), new StreamReader(s).ReadToEnd());
             }
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Folder) { UseShellExecute = true })?.Dispose();

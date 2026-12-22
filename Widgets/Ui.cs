@@ -3,7 +3,7 @@ using System.Windows.Markup;
 
 namespace Vitrail.Widgets;
 
-/// <summary>Petites fabriques d'éléments. Couleurs par ressources dynamiques : Fg, Fg2, Fg3, Accent, Cloud.</summary>
+/// <summary>Small element factories. Colours come from dynamic resources: Fg, Fg2, Fg3, Accent, Cloud.</summary>
 public static class Ui
 {
     public static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
@@ -46,7 +46,7 @@ public static class Ui
         return p;
     }
 
-    /// <summary>Grille décrite par tailles : "auto", "*", "2*" ou un nombre.</summary>
+    /// <summary>Grid described by sizes: "auto", "*", "2*" or a number.</summary>
     public static Grid Grid(string rows, string cols, params UIElement[] items)
     {
         var g = new Grid();
@@ -112,7 +112,7 @@ public static class Ui
     };
 }
 
-/// <summary>Élément dessiné à la main, redessiné quand les couleurs du thème changent.</summary>
+/// <summary>Hand-drawn element, redrawn when the theme colours change.</summary>
 public abstract class Drawn : FrameworkElement
 {
     static DependencyProperty Reg(string n) => DependencyProperty.Register(n, typeof(Brush), typeof(Drawn),
@@ -139,7 +139,7 @@ public abstract class Drawn : FrameworkElement
             new Typeface(System.Windows.Documents.TextElement.GetFontFamily(this), FontStyles.Normal, w, FontStretches.Normal), size, b, 1.5);
 }
 
-/// <summary>Anneau de progression avec un contenu central.</summary>
+/// <summary>Progress ring with content in its centre.</summary>
 public sealed class Ring : Drawn
 {
     double _value;
@@ -165,7 +165,7 @@ public sealed class Ring : Drawn
     }
 }
 
-/// <summary>Courbe d'historique (valeurs de 0 à 1).</summary>
+/// <summary>History curve (values from 0 to 1).</summary>
 public sealed class Sparkline : Drawn
 {
     readonly Queue<double> _v = new();

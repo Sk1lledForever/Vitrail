@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 
 namespace Vitrail.Widgets.Custom;
 
-/// <summary>Données visibles par un bloc : une entrée par source, « option », et « item » dans une liste.</summary>
+/// <summary>Data a block can see: one entry per source, “option”, and “item” inside a list.</summary>
 public sealed class Scope(Dictionary<string, JsonNode?> roots)
 {
     public Scope With(string name, JsonNode? value) => new(new(roots) { [name] = value });
@@ -24,7 +24,7 @@ public sealed class Scope(Dictionary<string, JsonNode?> roots)
         return n;
     }
 
-    /// <summary>Remplace « {source.champ} » et « {source.champ|format} » ; « {{ » donne une accolade.</summary>
+    /// <summary>Replaces “{source.field}” and “{source.field|format}”; “{{” gives a brace.</summary>
     public string Fill(string template, Func<string, string>? encode = null)
     {
         var sb = new StringBuilder();
@@ -52,20 +52,20 @@ public sealed class Scope(Dictionary<string, JsonNode?> roots)
             switch (n.GetValueKind())
             {
                 case JsonValueKind.Number: return Number(n)!.Value.ToString(format ?? "#,0.##", ci);
-                case JsonValueKind.True: return "oui";
-                case JsonValueKind.False: return "non";
+                case JsonValueKind.True: return "yes";
+                case JsonValueKind.False: return "no";
             }
             string s = n.ToString();
             if (format is null) return s;
             if (format == "upper") return s.ToUpper(ci);
-            // Le nombre d'abord : « 12.5 » passerait aussi pour un 5 décembre.
+            // Number first: “12.5” would also pass for 5 December.
             if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double x)) return x.ToString(format, ci);
             return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString(format, ci) : s;
         }
         catch (FormatException) { return "format ?"; }
     }
 
-    /// <summary>Nombre écrit tel quel, ou lu dans les données (les API renvoient souvent les nombres en texte).</summary>
+    /// <summary>A literal number, or one read from the data (APIs often return numbers as text).</summary>
     public double Num(string expr) =>
         double.TryParse(expr, NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : Number(Get(expr)) ?? 0;
 
@@ -99,7 +99,7 @@ public sealed class Scope(Dictionary<string, JsonNode?> roots)
         _ => n.GetValueKind() switch
         {
             JsonValueKind.True => true, JsonValueKind.False => false, JsonValueKind.Number => Number(n) != 0,
-            _ => n.ToString() is not ("" or "0"), // les options « oui/non » valent "1" ou "0"
+            _ => n.ToString() is not ("" or "0"), // yes/no options are "1" or "0"
         },
     };
 }

@@ -2,18 +2,18 @@ using System.Windows.Threading;
 
 namespace Vitrail.Views;
 
-/// <summary>Ouvre, place et met à jour les widgets du bureau.</summary>
+/// <summary>Opens, places and updates the desktop widgets.</summary>
 public static class WidgetManager
 {
     static readonly Dictionary<string, WidgetWindow> Open = [];
-    static Native.WinEventProc? _proc; // gardé en vie pour le code natif
+    static Native.WinEventProc? _proc; // kept alive for native code
     static bool _styleQueued;
 
     public static event Action? ListChanged;
     public static event Action? KindsChanged;
-    /// <summary>Un widget vient d'être retiré (son nom) ; <see cref="UndoRemove"/> peut le rétablir.</summary>
+    /// <summary>A widget has just been removed (its name); <see cref="UndoRemove"/> can restore it.</summary>
     public static event Action<string>? Removed;
-    /// <summary>« Masqué » ou « Verrouillé » a changé, d'où que vienne la demande.</summary>
+    /// <summary>“Hidden” or “Locked” has changed, wherever the request came from.</summary>
     public static event Action? StateChanged;
 
     static (WidgetModel Model, int Index)? _removed;
@@ -61,7 +61,7 @@ public static class WidgetManager
         if (!Store.Current.Hidden) w.Show();
     }
 
-    /// <summary>Un widget personnel a été ajouté, modifié ou supprimé dans son dossier.</summary>
+    /// <summary>A custom widget was added, changed or deleted in its folder.</summary>
     static void OnKindsChanged(IReadOnlySet<string> kinds)
     {
         foreach (var m in Store.Current.Widgets.Where(m => kinds.Contains(m.Kind)).ToArray())
@@ -69,7 +69,7 @@ public static class WidgetManager
             var w = Get(m.Id);
             if (WidgetCatalog.Find(m.Kind) is not { } k)
             {
-                // Le fichier a disparu : la place et les réglages sont gardés, au cas où il revienne.
+                // The file is gone: its place and settings are kept in case it comes back.
                 if (Open.Remove(m.Id)) w!.Close();
             }
             else if (w is null) Show(m);
@@ -92,20 +92,20 @@ public static class WidgetManager
             if (!IsVisible(w.Rect)) { var (x, y) = FindSlot(w, w.X, w.Y); w.GlideTo(x, y); }
     }
 
-    /// <summary>Case libre de la grille la plus proche de (x, y), sans recouvrir un autre widget.</summary>
+    /// <summary>Free grid cell closest to (x, y) that doesn't cover another widget.</summary>
     public static (int X, int Y) FindSlot(WidgetWindow w, int x, int y)
     {
         var me = w.Rect;
         var wa = Native.MonitorAt(x + me.Width / 2, y + me.Height / 2).Work;
-        double u = me.Width / (w.Model.Size == WidgetSize.S ? 164.0 : 344.0); // pixels par unité, échelle comprise
+        double u = me.Width / (w.Model.Size == WidgetSize.S ? 164.0 : 344.0); // pixels per unit, scale included
         double pitch = 90 * u, pad = 16 * u;
-        // Un widget en cours de glissade compte à son point d'arrivée.
+        // A gliding widget counts at its destination.
         var others = Open.Values.Where(o => o != w).Select(o => new RectI(o.Model.X ?? o.X, o.Model.Y ?? o.Y, o.Rect.Width, o.Rect.Height)).ToArray();
         (int, int)? best = null;
         double bestD = double.MaxValue;
         for (int i = 0; ; i++)
         {
-            int gx = (int)Math.Round(wa.Right - pad - me.Width - i * pitch); // la grille part du coin supérieur droit, comme sur macOS
+            int gx = (int)Math.Round(wa.Right - pad - me.Width - i * pitch); // the grid starts from the top-right corner, as on macOS
             if (gx < wa.Left) break;
             for (int j = 0; ; j++)
             {
@@ -137,13 +137,13 @@ public static class WidgetManager
         int i = Store.Current.Widgets.IndexOf(m);
         if (i < 0) return;
         Store.Current.Widgets.RemoveAt(i);
-        _removed = (m, i); // garde le texte des notes et des rappels jusqu'à la fermeture de Vitrail
+        _removed = (m, i); // keeps the text of notes and reminders until Vitrail closes
         Store.SaveSoon();
         ListChanged?.Invoke();
         Removed?.Invoke(RemovedName ?? "Widget");
     }
 
-    /// <summary>Rétablit le dernier widget retiré, avec ses données et sa place.</summary>
+    /// <summary>Restores the last removed widget, with its data and its place.</summary>
     public static void UndoRemove()
     {
         if (_removed is not { } r) return;
@@ -154,15 +154,15 @@ public static class WidgetManager
         ListChanged?.Invoke();
     }
 
-    /// <summary>Le contenu d'un widget posé a été recréé : les copies affichées ailleurs sont à refaire.</summary>
+    /// <summary>A desktop widget's content was recreated: copies shown elsewhere must be redone.</summary>
     internal static void OnRebuilt(WidgetWindow w) { if (Get(w.Model.Id) == w) ListChanged?.Invoke(); }
 
-    /// <summary>Inscrit une fenêtre sans l'afficher (planches de contrôle).</summary>
+    /// <summary>Registers a window without showing it (check sheets).</summary>
     internal static void Attach(WidgetWindow w) { Open[w.Model.Id] = w; Store.Current.Widgets.Add(w.Model); }
 
     public static WidgetWindow? Get(string id) => Open.GetValueOrDefault(id);
 
-    /// <summary>Réapplique les styles ; les appels rapprochés (curseurs) sont regroupés.</summary>
+    /// <summary>Reapplies the styles; calls close together (sliders) are grouped.</summary>
     public static void ApplyStyles()
     {
         if (_styleQueued) return;
@@ -177,7 +177,7 @@ public static class WidgetManager
     public static void ApplyScale()
     {
         foreach (var w in Open.Values) w.Rebuild();
-        // Tout replacer dans l'ordre de lecture : l'ancienne grille n'a plus le même pas.
+        // Put everything back in reading order: the old grid no longer has the same pitch.
         var order = Open.Values.OrderBy(w => w.Y).ThenByDescending(w => w.X).ToArray();
         foreach (var w in order) { var (x, y) = FindSlot(w, w.X, w.Y); w.GlideTo(x, y); }
     }

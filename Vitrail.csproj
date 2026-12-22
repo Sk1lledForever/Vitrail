@@ -10,12 +10,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('Assets\vitrail.ico')">Assets\vitrail.ico</ApplicationIcon>
     <StartupObject>Vitrail.Program</StartupObject>
-    <Version>1.1.1</Version>
-    <!-- Pas de chemin personnel dans le fichier publié. -->
+    <Version>1.2.0</Version>
+    <!-- No personal path in the published file. -->
     <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
     <Product>Vitrail</Product>
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
-    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>

@@ -8,12 +8,12 @@ using Windows.UI.Notifications.Management;
 namespace Vitrail.Widgets.Custom;
 
 /// <summary>
-/// Compte Discord connecté sur ce PC, sans jeton ni connexion : le nombre de non-lus vient de la pastille
-/// que Discord publie dans la barre des tâches, les derniers messages des notifications de Windows.
+/// Discord account signed in on this PC, without a token or login: the unread count comes from the badge
+/// Discord publishes on the taskbar, the latest messages from Windows notifications.
 /// </summary>
 public static partial class Discord
 {
-    const string AppId = "com.squirrel.Discord"; // stable, PTB et Canary
+    const string AppId = "com.squirrel.Discord"; // stable, PTB and Canary
     static Task<JsonNode?>? _last;
     static DateTime _at;
     static bool _asked, _access = true;
@@ -21,12 +21,12 @@ public static partial class Discord
     static Task? _listing;
     static int? _listedFor;
     static DateTime _listedAt;
-    /// <summary>Notifications déjà examinées (null : autre application).</summary>
+    /// <summary>Notifications already examined (null: another app).</summary>
     static Dictionary<uint, (string From, string Text, DateTime At)?> _seen = [];
 
     [GeneratedRegex(@"\d+")] private static partial Regex Digits();
 
-    /// <summary>Un seul relevé toutes les deux secondes, quel que soit le nombre de widgets.</summary>
+    /// <summary>A single reading every two seconds, however many widgets there are.</summary>
     public static Task<JsonNode?> Read()
     {
         if (_last is not null && (!_last.IsCompleted || DateTime.UtcNow - _at < TimeSpan.FromSeconds(1.9))) return _last;
@@ -37,7 +37,7 @@ public static partial class Discord
     static async Task<JsonNode?> ReadNow()
     {
         var (running, badge) = await Task.Run(() => (IsRunning(out bool old), Badge() is { } b ? (int?)Count(b, old) : null));
-        // Windows met 2 à 3 s à énumérer ses notifications : on n'attend pas, et on ne le demande que si le compte change.
+        // Windows takes 2 to 3 s to list its notifications: don't wait for it, and only ask when the count changes.
         if (_listing is null || _listing.IsCompleted && (badge != _listedFor || DateTime.UtcNow - _listedAt > TimeSpan.FromSeconds(30)))
         {
             (_listedFor, _listedAt) = (badge, DateTime.UtcNow);
@@ -46,10 +46,10 @@ public static partial class Discord
         return new JsonObject
         {
             ["running"] = running,
-            ["known"] = badge is not null,          // la pastille est lisible
+            ["known"] = badge is not null,          // the badge can be read
             ["unread"] = badge is > 0 ? badge : 0,
-            ["dot"] = badge == -1,                  // salons non lus, sans message privé ni mention
-            ["access"] = _access,        // Windows autorise la lecture des notifications
+            ["dot"] = badge == -1,                  // unread channels, without any direct message or mention
+            ["access"] = _access,        // Windows allows reading notifications
             ["recent"] = _recent.DeepClone(),
         };
     }
@@ -69,19 +69,19 @@ public static partial class Discord
         return any;
     }
 
-    /// <summary>« 12 notifications » : 12 ; pastille sans nombre : -1 ; aucune : 0.</summary>
+    /// <summary>“12 notifications”: 12; badge without a number: -1; none: 0.</summary>
     internal static int Count(string text, bool old)
     {
-        if (Digits().Match(text) is { Success: true } m && int.TryParse(m.Value, out int n)) return old ? n + 1 : n; // l'ancien Discord (1.x) annonce un de moins
+        if (Digits().Match(text) is { Success: true } m && int.TryParse(m.Value, out int n)) return old ? n + 1 : n; // the old Discord (1.x) announces one too few
         return text.Contains("nread", StringComparison.Ordinal) ? -1 : 0;
     }
 
-    /// <summary>Texte de la pastille ; null si Discord n'a pas de bouton dans la barre des tâches.</summary>
+    /// <summary>Badge text; null if Discord has no taskbar button.</summary>
     static string? Badge()
     {
         try
         {
-            // Par leur identifiant : parcourir les fenêtres interrogerait toutes les applications ouvertes.
+            // By handle: walking the windows would query every open app.
             var bars = Native.Taskbars().Select(AutomationElement.FromHandle).ToArray();
             var req = new CacheRequest { TreeScope = TreeScope.Element, AutomationElementMode = AutomationElementMode.None };
             req.Add(AutomationElement.AutomationIdProperty); req.Add(AutomationElement.HelpTextProperty);
@@ -101,11 +101,11 @@ public static partial class Discord
 
     static async Task List()
     {
-        var l = await Recent(); // la demande d'accès doit partir du fil d'interface
+        var l = await Recent(); // the access request must come from the UI thread
         (_access, _recent) = (l is not null, l ?? []);
     }
 
-    /// <summary>Notifications de Discord encore présentes dans Windows, la plus récente d'abord ; null sans autorisation.</summary>
+    /// <summary>Discord notifications still present in Windows, newest first; null without permission.</summary>
     static async Task<JsonArray?> Recent()
     {
         try
@@ -132,10 +132,10 @@ public static partial class Discord
     {
         try
         {
-            if (!n.AppInfo.AppUserModelId.StartsWith(AppId, StringComparison.OrdinalIgnoreCase)) return null; // le texte des autres applications n'est jamais lu
+            if (!n.AppInfo.AppUserModelId.StartsWith(AppId, StringComparison.OrdinalIgnoreCase)) return null; // the text of other apps is never read
             var text = n.Notification.Visual.Bindings.FirstOrDefault()?.GetTextElements().Select(t => t.Text).ToArray() ?? [];
             return text.Length == 0 ? null : (text[0], string.Join(" ", text.Skip(1)), n.CreationTime.LocalDateTime);
         }
-        catch (Exception e) when (e is NotImplementedException or System.Runtime.InteropServices.COMException) { return null; } // application sans identité
+        catch (Exception e) when (e is NotImplementedException or System.Runtime.InteropServices.COMException) { return null; } // app without an identity
     }
 }

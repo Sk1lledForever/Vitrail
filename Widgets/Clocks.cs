@@ -77,7 +77,7 @@ public sealed class DigitalWidget : Widget
     {
         var n = Preview ? DateTime.Today.AddHours(10).AddMinutes(9) : DateTime.Now;
         _time.Text = n.ToString(Model.Get("h12") == "1" ? "h:mm" : "HH:mm", CultureInfo.InvariantCulture);
-        _day.Text = Fr.Cap(n.ToString("dddd"));
+        _day.Text = Txt.Cap(n.ToString("dddd"));
         _date.Text = n.ToString("d MMMM");
     }
 }
@@ -86,14 +86,14 @@ public sealed class WorldClockWidget : Widget
 {
     public static readonly Dictionary<string, string> Zones = new()
     {
-        ["Paris"] = "Europe/Paris", ["Londres"] = "Europe/London", ["Bruxelles"] = "Europe/Brussels", ["Genève"] = "Europe/Zurich",
-        ["Madrid"] = "Europe/Madrid", ["Berlin"] = "Europe/Berlin", ["Athènes"] = "Europe/Athens", ["Istanbul"] = "Europe/Istanbul",
-        ["Moscou"] = "Europe/Moscow", ["Casablanca"] = "Africa/Casablanca", ["Alger"] = "Africa/Algiers", ["Tunis"] = "Africa/Tunis",
-        ["Dakar"] = "Africa/Dakar", ["Abidjan"] = "Africa/Abidjan", ["Le Caire"] = "Africa/Cairo", ["Johannesburg"] = "Africa/Johannesburg",
-        ["Dubaï"] = "Asia/Dubai", ["Téhéran"] = "Asia/Tehran", ["Mumbai"] = "Asia/Kolkata", ["Bangkok"] = "Asia/Bangkok",
-        ["Pékin"] = "Asia/Shanghai", ["Singapour"] = "Asia/Singapore", ["Séoul"] = "Asia/Seoul", ["Tokyo"] = "Asia/Tokyo",
-        ["Sydney"] = "Australia/Sydney", ["Auckland"] = "Pacific/Auckland", ["Montréal"] = "America/Toronto", ["New York"] = "America/New_York",
-        ["Chicago"] = "America/Chicago", ["Los Angeles"] = "America/Los_Angeles", ["Mexico"] = "America/Mexico_City", ["São Paulo"] = "America/Sao_Paulo",
+        ["Paris"] = "Europe/Paris", ["London"] = "Europe/London", ["Brussels"] = "Europe/Brussels", ["Geneva"] = "Europe/Zurich",
+        ["Madrid"] = "Europe/Madrid", ["Berlin"] = "Europe/Berlin", ["Athens"] = "Europe/Athens", ["Istanbul"] = "Europe/Istanbul",
+        ["Moscow"] = "Europe/Moscow", ["Casablanca"] = "Africa/Casablanca", ["Algiers"] = "Africa/Algiers", ["Tunis"] = "Africa/Tunis",
+        ["Dakar"] = "Africa/Dakar", ["Abidjan"] = "Africa/Abidjan", ["Cairo"] = "Africa/Cairo", ["Johannesburg"] = "Africa/Johannesburg",
+        ["Dubai"] = "Asia/Dubai", ["Tehran"] = "Asia/Tehran", ["Mumbai"] = "Asia/Kolkata", ["Bangkok"] = "Asia/Bangkok",
+        ["Beijing"] = "Asia/Shanghai", ["Singapore"] = "Asia/Singapore", ["Seoul"] = "Asia/Seoul", ["Tokyo"] = "Asia/Tokyo",
+        ["Sydney"] = "Australia/Sydney", ["Auckland"] = "Pacific/Auckland", ["Montreal"] = "America/Toronto", ["New York"] = "America/New_York",
+        ["Chicago"] = "America/Chicago", ["Los Angeles"] = "America/Los_Angeles", ["Mexico City"] = "America/Mexico_City", ["São Paulo"] = "America/Sao_Paulo",
     };
 
     readonly List<(ClockFace face, TextBlock time, TextBlock diff, TimeZoneInfo zone)> _items = [];
@@ -127,13 +127,13 @@ public sealed class WorldClockWidget : Widget
             time.Text = t.ToString("HH:mm", CultureInfo.InvariantCulture);
             var d = t.Offset - now.Offset;
             int days = (t.Date - now.Date).Days;
-            string h = d == TimeSpan.Zero ? "Ici" : (d > TimeSpan.Zero ? "+" : "−") + Math.Abs(d.TotalHours).ToString("0.##") + " h";
-            diff.Text = days switch { > 0 => $"Demain {h}", < 0 => $"Hier {h}", _ => h };
+            string h = d == TimeSpan.Zero ? "Here" : (d > TimeSpan.Zero ? "+" : "−") + Math.Abs(d.TotalHours).ToString("0.##") + "h";
+            diff.Text = days == 0 ? h : $"{t:ddd} {h}";
         }
     }
 }
 
-public static class Fr
+public static class Txt
 {
     public static string Cap(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
     public static void LineStacking(this TextBlock t) => t.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
@@ -154,8 +154,8 @@ public sealed class CalendarWidget : Widget
         var big = Ui.Text(_shown.Day.ToString(), 62, "Fg", FontWeights.SemiBold);
         big.LineHeight = 64; big.LineStacking();
         Children.Add(Ui.Grid("*", "* 142",
-            Ui.Stack(Orientation.Vertical, Ui.Text(Fr.Cap(_shown.ToString("dddd")), 16, "AccentText", FontWeights.SemiBold), big.Margin(-2, 2)),
-            Ui.Text($"Semaine {ISOWeek.GetWeekOfYear(_shown)}", 13, "Fg2", FontWeights.Medium).V(VerticalAlignment.Bottom),
+            Ui.Stack(Orientation.Vertical, Ui.Text(Txt.Cap(_shown.ToString("dddd")), 16, "AccentText", FontWeights.SemiBold), big.Margin(-2, 2)),
+            Ui.Text($"Week {ISOWeek.GetWeekOfYear(_shown)}", 13, "Fg2", FontWeights.Medium).V(VerticalAlignment.Bottom),
             Month().At(0, 1)));
     }
 
@@ -165,7 +165,7 @@ public sealed class CalendarWidget : Widget
         g.Margin = new(-3, -2, -3, -4);
         g.Children.Add(Ui.Text(_shown.ToString("MMMM").ToUpper(), 11.5, "AccentText", FontWeights.Bold).Margin(5, 0, 0, 2).At(0, 0, 7));
         for (int i = 0; i < 7; i++)
-            g.Children.Add(Ui.Text("LMMJVSD"[i].ToString(), 10, i > 4 ? "Fg2" : "Fg", FontWeights.SemiBold, HorizontalAlignment.Center).V(VerticalAlignment.Center).At(1, i));
+            g.Children.Add(Ui.Text("MTWTFSS"[i].ToString(), 10, i > 4 ? "Fg2" : "Fg", FontWeights.SemiBold, HorizontalAlignment.Center).V(VerticalAlignment.Center).At(1, i));
         var first = new DateTime(_shown.Year, _shown.Month, 1);
         int lead = ((int)first.DayOfWeek + 6) % 7;
         for (int d = 1; d <= DateTime.DaysInMonth(_shown.Year, _shown.Month); d++)
@@ -197,7 +197,7 @@ public sealed class CountdownWidget : Widget
         _n.LineHeight = 58; _n.LineStacking();
         _unit = Ui.Text("", 14, "Fg", FontWeights.Medium);
         _date = Ui.Text("", 12, "Fg2");
-        Children.Add(Ui.Text(Model.Get("title", "Nouvel An"), 15, "AccentText", FontWeights.SemiBold));
+        Children.Add(Ui.Text(Model.Get("title", "New Year"), 15, "AccentText", FontWeights.SemiBold));
         Children.Add(Ui.Stack(Orientation.Vertical, _n.Margin(-2), _unit, _date).V(VerticalAlignment.Bottom));
     }
 
@@ -205,8 +205,8 @@ public sealed class CountdownWidget : Widget
     {
         var target = DateTime.TryParse(Model.Get("date"), CultureInfo.InvariantCulture, out var d) ? d.Date : new DateTime(DateTime.Today.Year + 1, 1, 1);
         int days = (target - DateTime.Today).Days;
-        _n.Text = days == 0 ? "J" : Math.Abs(days).ToString();
-        _unit.Text = days switch { 0 => "C'est aujourd'hui !", 1 => "jour restant", > 1 => "jours restants", -1 => "jour écoulé", _ => "jours écoulés" };
+        _n.Text = days == 0 ? "0" : Math.Abs(days).ToString();
+        _unit.Text = days switch { 0 => "It's today!", 1 => "day left", > 1 => "days left", -1 => "day ago", _ => "days ago" };
         _date.Text = target.ToString("d MMMM yyyy");
     }
 }

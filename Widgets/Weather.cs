@@ -14,7 +14,7 @@ public static class WeatherService
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
     static readonly Dictionary<string, (DateTime at, Task<WeatherData?> data)> Cache = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Renvoie null si la ville est introuvable ; lève une exception réseau sinon. Appelé depuis le fil d'interface.</summary>
+    /// <summary>Returns null if the city is not found; throws a network exception otherwise. Called from the UI thread.</summary>
     public static Task<WeatherData?> Get(string city)
     {
         if (Cache.TryGetValue(city, out var c))
@@ -30,7 +30,7 @@ public static class WeatherService
     static async Task<WeatherData?> Fetch(string city)
     {
         using var geo = JsonDocument.Parse(await Http.GetStringAsync(
-            $"https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name={Uri.EscapeDataString(city)}"));
+            $"https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name={Uri.EscapeDataString(city)}"));
         if (!geo.RootElement.TryGetProperty("results", out var res) || res.GetArrayLength() == 0) return null;
         string name = res[0].GetProperty("name").GetString() ?? city;
         string lat = res[0].GetProperty("latitude").GetRawText(), lon = res[0].GetProperty("longitude").GetRawText();
@@ -72,8 +72,8 @@ public static class WeatherService
 
     public static string Label(Sky s, bool day) => s switch
     {
-        Sky.Clear => day ? "Ensoleillé" : "Ciel dégagé", Sky.Partly => "Éclaircies", Sky.Cloudy => "Nuageux", Sky.Fog => "Brouillard",
-        Sky.Rain => "Pluie", Sky.Snow => "Neige", _ => "Orage"
+        Sky.Clear => day ? "Sunny" : "Clear sky", Sky.Partly => "Partly cloudy", Sky.Cloudy => "Cloudy", Sky.Fog => "Fog",
+        Sky.Rain => "Rain", Sky.Snow => "Snow", _ => "Storm"
     };
 }
 
@@ -135,7 +135,7 @@ public sealed class WeatherWidget : Widget
     protected override void Build()
     {
         _f = Model.Get("unit", "°C") == "°F";
-        Children.Add(Ui.Text("Chargement…", 13, "Fg2"));
+        Children.Add(Ui.Text("Loading…", 13, "Fg2"));
     }
 
     protected override async void Tick()
@@ -145,12 +145,12 @@ public sealed class WeatherWidget : Widget
         {
             string city = Model.Get("city", "Paris").Trim();
             var d = city.Length == 0 ? null : await WeatherService.Get(city);
-            if (d is null) Message("Ville introuvable", "Clic droit › Modifier");
+            if (d is null) Message("City not found", "Right click › Edit");
             else if (!ReferenceEquals(d, _shown)) Show(d);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or FormatException or InvalidOperationException or IndexOutOfRangeException)
         {
-            if (_shown is null) Message("Météo indisponible", "Nouvel essai dans une minute");
+            if (_shown is null) Message("Weather unavailable", "Trying again in a minute");
         }
     }
 
@@ -189,7 +189,7 @@ public sealed class WeatherWidget : Widget
         var head = Ui.Grid("auto", "* auto", Ui.Stack(Orientation.Vertical, city, temp.Margin(-2)), right.At(0, 1));
         var hours = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
         foreach (var h in d.Hours)
-            hours.Children.Add(Ui.Stack(Orientation.Vertical, Ui.Text(h.Time.ToString("HH") + " h", 11, "Fg2", FontWeights.Medium, HorizontalAlignment.Center),
+            hours.Children.Add(Ui.Stack(Orientation.Vertical, Ui.Text(h.Time.ToString("HH:mm"), 11, "Fg2", FontWeights.Medium, HorizontalAlignment.Center),
                 Icon(h.Sky, h.Day, 20).Margin(0, 3, 0, 3), Ui.Text(T(h.Temp), 12.5, "Fg", FontWeights.SemiBold, HorizontalAlignment.Center)));
         if (Format == WidgetSize.M)
         {
@@ -203,7 +203,7 @@ public sealed class WeatherWidget : Widget
         for (int i = 0; i < next.Length; i++)
         {
             var x = next[i];
-            days.Children.Add(Ui.Text(Fr.Cap(x.Date.ToString("ddd").TrimEnd('.')), 13.5, "Fg", FontWeights.SemiBold).V(VerticalAlignment.Center).At(i));
+            days.Children.Add(Ui.Text(Txt.Cap(x.Date.ToString("ddd").TrimEnd('.')), 13.5, "Fg", FontWeights.SemiBold).V(VerticalAlignment.Center).At(i));
             days.Children.Add(Icon(x.Sky, true, 20).At(i, 1));
             days.Children.Add(Ui.Text(T(x.Min), 13, "Fg2", FontWeights.Medium, HorizontalAlignment.Right).V(VerticalAlignment.Center).Margin(0, 0, 8).At(i, 2));
             var track = new Border { Height = 4, CornerRadius = new(2) };

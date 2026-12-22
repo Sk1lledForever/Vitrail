@@ -5,7 +5,7 @@ using System.Windows.Input;
 
 namespace Vitrail.Widgets.Custom;
 
-/// <summary>Affiche une <see cref="Definition"/> : construit ses blocs, lit ses sources et met à jour le contenu.</summary>
+/// <summary>Shows a <see cref="Definition"/>: builds its blocks, reads its sources and updates the content.</summary>
 public sealed class CustomWidget(Definition def) : Widget
 {
     readonly Dictionary<string, JsonNode?> _data = [];
@@ -14,7 +14,7 @@ public sealed class CustomWidget(Definition def) : Widget
     readonly Grid _body = new();
     readonly StackPanel _message = new() { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
     Scope _options = new([]);
-    string? _source; // source à l'origine de la mise à jour en cours
+    string? _source; // source behind the update in progress
 
     protected override void Build()
     {
@@ -45,7 +45,7 @@ public sealed class CustomWidget(Definition def) : Widget
         string? error = null;
         try { _data[name] = await Sources.Read(s, _options); }
         catch (Exception e) when (Sources.Expected(e)) { error = Sources.Explain(e); }
-        // Une marge évite de sauter un tour quand la minuterie passe juste avant l'échéance.
+        // A margin avoids skipping a turn when the timer fires just before the deadline.
         var wait = error is null ? Sources.Period(s) : TimeSpan.FromSeconds(Math.Max(30, Sources.Period(s).TotalSeconds));
         _state[name] = (DateTime.UtcNow + wait - TimeSpan.FromMilliseconds(200), false, error);
         _source = error is null ? name : null;
@@ -55,7 +55,7 @@ public sealed class CustomWidget(Definition def) : Widget
 
     void Refresh()
     {
-        // Une source qui n'a jamais répondu remplace le contenu ; sinon, les dernières données restent affichées.
+        // A source that has never answered replaces the content; otherwise the last data stays visible.
         var failed = _state.FirstOrDefault(x => x.Value.Error is not null && !_data.ContainsKey(x.Key));
         bool waiting = !Preview && failed.Key is null && def.Sources.Keys.Any(k => !_data.ContainsKey(k));
         bool show = failed.Key is not null || waiting;
@@ -64,7 +64,7 @@ public sealed class CustomWidget(Definition def) : Widget
         if (show)
         {
             _message.Children.Clear();
-            Fill(_message, waiting ? "Chargement…" : def.Name, waiting ? "" : $"{failed.Value.Error} (source « {failed.Key} »)");
+            Fill(_message, waiting ? "Loading…" : def.Name, waiting ? "" : $"{failed.Value.Error} (source “{failed.Key}”)");
             return;
         }
         var scope = new Scope(_data);
@@ -80,7 +80,7 @@ public sealed class CustomWidget(Definition def) : Widget
         p.ToolTip = detail;
     }
 
-    // ---- Blocs
+    // ---- Blocks
 
     static string Glyph(string hex) => char.ConvertFromUtf32(Convert.ToInt32(hex, 16));
 
@@ -169,7 +169,7 @@ public sealed class CustomWidget(Definition def) : Widget
         var ring = new Ring { Width = size, Height = size, Thickness = size * 0.105 };
         if (b.Color is { } c)
         {
-            // La couleur du thème est relue à chaque mise à jour : elle change avec le fond.
+            // The theme colour is read again on every update: it changes with the background.
             up.Add(_ => ring.Color = c.StartsWith('#') ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)) : TryFindResource(c) as Brush);
         }
         up.Add(s => ring.Value = Ratio(b, s));
@@ -204,7 +204,7 @@ public sealed class CustomWidget(Definition def) : Widget
     {
         var line = new Sparkline { MinHeight = b.Size ?? 40 };
         if (Preview) for (int i = 0; i < 60; i++) line.Add(.4 + .25 * Math.Sin(i / 4.0) + .1 * Math.Sin(i / 1.7));
-        else up.Add(s => { if (_source == b.Value!.Split('.')[0].Trim()) line.Add(Ratio(b, s)); }); // un point par relevé
+        else up.Add(s => { if (_source == b.Value!.Split('.')[0].Trim()) line.Add(Ratio(b, s)); }); // one point per reading
         return line;
     }
 
@@ -228,7 +228,7 @@ public sealed class CustomWidget(Definition def) : Widget
             if (row) g.ColumnDefinitions.Add(new() { Width = len }); else g.RowDefinitions.Add(new() { Height = len });
             var e = Make(k, up);
             if (row && k.Valign is null) e.VerticalAlignment = VerticalAlignment.Center;
-            // L'écart passe par un cadre : la marge du bloc reste la sienne, et l'écart disparaît avec un bloc masqué.
+            // The gap uses a frame: the block keeps its own margin, and the gap disappears with a hidden block.
             var cell = new Border { Child = e };
             if (i > 0) cell.Margin = row ? new(b.Gap, 0, 0, 0) : new(0, b.Gap, 0, 0);
             if (k.If is not null) cell.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = e });
@@ -274,12 +274,12 @@ public sealed class CustomWidget(Definition def) : Widget
     {
         Scope? last = null;
         up.Add(s => last = s);
-        if (e is Panel { Background: null } p) p.Background = Brushes.Transparent; // toute la surface réagit
+        if (e is Panel { Background: null } p) p.Background = Brushes.Transparent; // the whole surface responds
         e.Cursor = Cursors.Hand;
         e.MouseLeftButtonDown += (_, a) =>
         {
             if (Window.GetWindow(this) is not { } win) return;
-            // La fenêtre capture la souris pour le glisser : c'est elle qui reçoit le relâchement.
+            // The window captures the mouse for dragging, so it is the one that gets the release.
             Native.GetCursorPos(out var from);
             void Up(object o, MouseButtonEventArgs x)
             {
@@ -298,21 +298,21 @@ public sealed class CustomWidget(Definition def) : Widget
             foreach (var (k, v) in _state.ToArray())
                 if (!v.Busy) { Sources.Expire(def.Sources[k], _options); _state[k] = v with { Next = DateTime.MinValue }; }
         if (act.Open is null || scope is null) return;
-        // Uniquement des liens : un widget ne peut pas lancer un programme.
+        // Links only: a widget cannot start a program.
         if (!Uri.TryCreate(scope.Fill(act.Open, null), UriKind.Absolute, out var u) || u.Scheme is not ("https" or "http" or "discord")) return;
         try { Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
         catch (System.ComponentModel.Win32Exception e) { Log.Write(e); }
     }
 }
 
-/// <summary>Remplace un widget dont le fichier ne peut pas être lu.</summary>
+/// <summary>Replaces a widget whose file cannot be read.</summary>
 public sealed class BrokenWidget(string error) : Widget
 {
     protected override TimeSpan Interval => TimeSpan.FromHours(1);
     protected override void Build()
     {
         var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        CustomWidget.Fill(p, "Widget à corriger", error);
+        CustomWidget.Fill(p, "Widget needs fixing", error);
         Children.Add(p);
     }
 }

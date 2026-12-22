@@ -2,7 +2,7 @@ using System.Windows.Media.Effects;
 
 namespace Vitrail.Views;
 
-/// <summary>Un widget complet : plaque de verre + contenu, utilisable sur le bureau comme dans les aperçus.</summary>
+/// <summary>A complete widget: glass plate + content, used on the desktop as well as in previews.</summary>
 public sealed class WidgetSurface : Grid
 {
     const double Shadow = 28, Padding = 17;
@@ -18,7 +18,7 @@ public sealed class WidgetSurface : Grid
 
     public Widget? Widget { get; }
     public double Dpi { get; private set; } = 1;
-    /// <summary>Taille du verre et marge d'ombre, en pixels physiques.</summary>
+    /// <summary>Size of the glass and shadow margin, in physical pixels.</summary>
     public int GlassW { get; private set; }
     public int GlassH { get; private set; }
     public int Pad { get; private set; }
@@ -78,7 +78,7 @@ public sealed class WidgetSurface : Grid
         bool dark = _style.Text switch
         {
             TextMode.Dark => true, TextMode.Light => false,
-            // Sur un verre teinté, le blanc reste préférable plus longtemps. Hystérésis : pas de clignotement en glissant.
+            // On tinted glass, white stays preferable for longer. Hysteresis: no flicker while dragging.
             _ => l > (_style.Resolved == Material.Tinted ? 0.62 : 0.56) + (_darkText switch { true => -0.04, false => 0.04, _ => 0 }),
         };
         if (dark == _darkText && Math.Abs(l - _paletteLum) < 0.05) return;
@@ -104,7 +104,7 @@ public sealed class WidgetSurface : Grid
         Resources["OnAccent"] = B(0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B > 165 ? Color.FromRgb(16, 16, 20) : Colors.White);
     }
 
-    /// <summary>Rapproche l'accent de la couleur du texte jusqu'à un contraste d'au moins 3:1 avec le verre.</summary>
+    /// <summary>Moves the accent towards the text colour until it has at least 3:1 contrast with the glass.</summary>
     static Color Readable(Color accent, Color text, double glass)
     {
         static double Lin(double v) => v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
@@ -120,7 +120,7 @@ public sealed class WidgetSurface : Grid
 
 public sealed record StageItem(WidgetModel Model, double X, double Y);
 
-/// <summary>Morceau de fond d'écran sur lequel sont posés de vrais widgets, pour les aperçus.</summary>
+/// <summary>Piece of wallpaper with real widgets on it, for previews.</summary>
 public sealed class PreviewStage : Border
 {
     readonly StageItem[] _items;
@@ -140,7 +140,7 @@ public sealed class PreviewStage : Border
         Loaded += (_, _) => Rebuild();
     }
 
-    /// <summary>Un seul widget, centré.</summary>
+    /// <summary>A single widget, centred.</summary>
     public static PreviewStage Single(double w, double h, double zoom, GlassStyle style, WidgetModel m)
     {
         var (sw, sh) = WidgetCatalog.SizeOf(m.Size);
@@ -168,7 +168,7 @@ public sealed class PreviewStage : Border
     public void Apply(GlassStyle style)
     {
         _style = style;
-        if (_queued) return; // les curseurs émettent plus vite que l'affichage
+        if (_queued) return; // sliders fire faster than the display refreshes
         _queued = true;
         Dispatcher.BeginInvoke(() => { _queued = false; Paint(); }, System.Windows.Threading.DispatcherPriority.Input);
     }

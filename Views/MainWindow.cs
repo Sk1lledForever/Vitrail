@@ -5,11 +5,11 @@ namespace Vitrail.Views;
 
 public enum AppPage { Mine, Gallery, Look, General }
 
-/// <summary>Fenêtre principale : navigation, page affichée et messages. Le contenu des pages est dans Pages.cs.</summary>
+/// <summary>Main window: navigation, current page and messages. The page contents are in Pages.cs.</summary>
 public sealed class MainWindow : Window
 {
     static MainWindow? _open;
-    static AppPage _last = AppPage.Mine; // retrouvée quand on rouvre la fenêtre
+    static AppPage _last = AppPage.Mine; // restored when the window is reopened
 
     readonly ContentControl _page = new() { Focusable = false };
     readonly ListBox _nav = new() { BorderThickness = new(0), Background = Brushes.Transparent };
@@ -18,7 +18,7 @@ public sealed class MainWindow : Window
     readonly Toast _toast = new();
     EditPage? _edit;
 
-    static readonly (string Glyph, string Name)[] Items = [("\uE71D", "Mes widgets"), ("\uECA5", "Galerie"), ("\uE790", "Apparence"), ("\uE713", "Réglages")];
+    static readonly (string Glyph, string Name)[] Items = [("\uE71D", "My widgets"), ("\uECA5", "Gallery"), ("\uE790", "Appearance"), ("\uE713", "Settings")];
 
     static MainWindow Ensure()
     {
@@ -33,7 +33,7 @@ public sealed class MainWindow : Window
         return _open;
     }
 
-    /// <summary>Ouvre la fenêtre, sur la dernière page vue si aucune n'est demandée.</summary>
+    /// <summary>Opens the window, on the last page viewed if none is requested.</summary>
     public static void Open(AppPage? page = null)
     {
         var w = Ensure();
@@ -56,7 +56,7 @@ public sealed class MainWindow : Window
             _names.Add(name);
             var item = new ListBoxItem { Content = Ui.Stack(Orientation.Horizontal, Theme.Glyph(g), name), Padding = new(12, 9, 12, 9), Margin = new(0, 1, 0, 1) };
             AutomationProperties.SetName(item, n);
-            // Un clic sur la page déjà choisie quitte aussi l'éditeur.
+            // Clicking the page already selected also leaves the editor.
             item.PreviewMouseLeftButtonUp += (_, _) => { if (_edit is not null) Navigate(AppPage.Mine); };
             _nav.Items.Add(item);
         }
@@ -95,7 +95,7 @@ public sealed class MainWindow : Window
         _nav.SelectedIndex = (int)_last;
     }
 
-    /// <summary>Barre latérale réduite aux icônes quand la fenêtre est étroite.</summary>
+    /// <summary>Sidebar reduced to its icons when the window is narrow.</summary>
     void Collapse(bool small)
     {
         _side.Width = new(small ? 64 : 210);
@@ -153,7 +153,7 @@ public sealed class MainWindow : Window
 
     void OnKinds() { if (_last == AppPage.Gallery) Display(); }
 
-    void OnRemoved(string name) => Notify($"« {name} » retiré du bureau.", WidgetManager.UndoRemove);
+    void OnRemoved(string name) => Notify($"“{name}” removed from the desktop.", WidgetManager.UndoRemove);
 
     void OnState()
     {

@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Vitrail.Widgets.Custom;
 
-/// <summary>Lecture des sources. Appelé depuis le fil d'interface ; le travail lent se fait ailleurs.</summary>
+/// <summary>Reads the sources. Called from the UI thread; slow work happens elsewhere.</summary>
 public static class Sources
 {
     const int MaxBytes = 2_000_000;
@@ -27,7 +27,7 @@ public static class Sources
         _ => Discord.Read(),
     };
 
-    /// <summary>Une même adresse n'est demandée qu'une fois par période, même après une modification du widget.</summary>
+    /// <summary>An address is requested only once per period, even after the widget is edited.</summary>
     static Task<JsonNode?> Get(string url, TimeSpan period)
     {
         if (Cache.TryGetValue(url, out var c) && DateTime.UtcNow - c.At < (c.Data.IsFaulted || c.Data.IsCanceled ? TimeSpan.FromSeconds(30) : period - TimeSpan.FromSeconds(1))) return c.Data;
@@ -37,7 +37,7 @@ public static class Sources
         return t;
     }
 
-    /// <summary>Actualisation demandée par un clic ; au plus une toutes les cinq secondes par adresse.</summary>
+    /// <summary>Refresh requested by a click; at most one every five seconds per address.</summary>
     public static void Expire(Source s, Scope options)
     {
         if (s.Type != SourceType.Http) return;
@@ -48,13 +48,13 @@ public static class Sources
     static async Task<JsonNode?> Fetch(string url) => JsonNode.Parse(await Http.GetStringAsync(Web(url)));
 
     internal static Uri Web(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "https" or "http"
-        ? u! : throw new InvalidOperationException("Adresse web invalide.");
+        ? u! : throw new InvalidOperationException("Invalid web address.");
 
     static JsonNode? ReadFile(string path)
     {
-        if (!Path.IsPathFullyQualified(path)) throw new IOException("Le chemin du fichier doit être complet.");
+        if (!Path.IsPathFullyQualified(path)) throw new IOException("The file path must be complete.");
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        if (fs.Length > MaxBytes) throw new IOException("Fichier trop volumineux (2 Mo au plus).");
+        if (fs.Length > MaxBytes) throw new IOException("File too large (2 MB at most).");
         string text = new StreamReader(fs).ReadToEnd();
         return Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase) ? JsonNode.Parse(text) : new JsonObject { ["text"] = text.TrimEnd() };
     }
@@ -72,17 +72,17 @@ public static class Sources
         };
     }
 
-    /// <summary>Erreurs attendues d'une source : elles s'affichent dans le widget.</summary>
+    /// <summary>Expected errors of a source: they are shown in the widget.</summary>
     public static bool Expected(Exception e) => e is HttpRequestException or TaskCanceledException or JsonException or IOException or UnauthorizedAccessException
         or InvalidOperationException or NotSupportedException or ArgumentException or global::System.Runtime.InteropServices.COMException;
 
     public static string Explain(Exception e) => e switch
     {
-        HttpRequestException { StatusCode: { } c } => $"Le site a répondu {(int)c}.",
-        HttpRequestException => "Site injoignable.",
-        TaskCanceledException => "Le site ne répond pas.",
-        JsonException => "La réponse n'est pas du JSON.",
-        FileNotFoundException or DirectoryNotFoundException => "Fichier introuvable.",
+        HttpRequestException { StatusCode: { } c } => $"The site answered {(int)c}.",
+        HttpRequestException => "The site can't be reached.",
+        TaskCanceledException => "The site isn't responding.",
+        JsonException => "The answer isn't JSON.",
+        FileNotFoundException or DirectoryNotFoundException => "File not found.",
         _ => e.Message,
     };
 }

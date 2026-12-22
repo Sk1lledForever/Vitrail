@@ -2,17 +2,17 @@ using System.Windows.Threading;
 
 namespace Vitrail.Widgets;
 
-/// <summary>Base d'un widget : contenu seul, le verre est dessiné par <see cref="WidgetSurface"/>.</summary>
+/// <summary>Base of a widget: content only, the glass is drawn by <see cref="WidgetSurface"/>.</summary>
 public abstract class Widget : Grid
 {
     DispatcherTimer? _timer;
 
     public WidgetModel Model { get; private set; } = new();
-    /// <summary>Aperçu de la galerie : données fictives, aucune requête, aucune écriture.</summary>
+    /// <summary>Gallery preview: made-up data, no requests, no writes.</summary>
     public bool Preview { get; private set; }
     public WidgetSize Format => Model.Size;
 
-    /// <summary>Le contenu occupe toute la surface (photo).</summary>
+    /// <summary>The content fills the whole surface (photo).</summary>
     public virtual bool FullBleed => false;
     protected virtual TimeSpan Interval => TimeSpan.FromSeconds(1);
 
@@ -51,8 +51,8 @@ public sealed record OptionDef(string Key, string Label, OptionType Type, string
 public sealed record WidgetKind(string Id, string Name, string Description, string Glyph, WidgetSize[] Sizes,
     Func<Widget> Create, params OptionDef[] Options)
 {
-    public string Category { get; init; } = "Infos";
-    /// <summary>Ce qui distingue deux widgets du même type : début de la note, ville, titre…</summary>
+    public string Category { get; init; } = "Info";
+    /// <summary>What tells two widgets of the same kind apart: start of the note, city, title…</summary>
     public Func<WidgetModel, string> Detail { get; init; } = _ => "";
 }
 
@@ -60,35 +60,35 @@ public static class WidgetCatalog
 {
     static readonly string[] Cities = [.. WorldClockWidget.Zones.Keys];
 
-    /// <summary>Widgets de Vitrail, puis ceux du dossier « widgets ».</summary>
+    /// <summary>Vitrail's widgets, then those in the “widgets” folder.</summary>
     public static IEnumerable<WidgetKind> All => BuiltIn.Concat(Custom.Library.Kinds);
 
     static readonly WidgetKind[] BuiltIn =
     [
-        new("clock", "Horloge", "Cadran analogique avec trotteuse.", "\uE823", [WidgetSize.S, WidgetSize.L], () => new ClockWidget(),
-            new OptionDef("numbers", "Afficher les chiffres", OptionType.Bool, "1"),
-            new OptionDef("seconds", "Afficher la trotteuse", OptionType.Bool, "1")) { Category = "Temps" },
-        new("digital", "Heure", "L'heure en grand et la date du jour.", "\uE916", [WidgetSize.S, WidgetSize.M], () => new DigitalWidget(),
-            new OptionDef("h12", "Format 12 heures", OptionType.Bool, "0")) { Category = "Temps" },
-        new("world", "Horloges mondiales", "Quatre villes en un coup d'œil.", "\uE774", [WidgetSize.M], () => new WorldClockWidget(),
-            new OptionDef("c1", "Ville 1", OptionType.Choice, "Paris", Cities), new OptionDef("c2", "Ville 2", OptionType.Choice, "New York", Cities),
-            new OptionDef("c3", "Ville 3", OptionType.Choice, "Tokyo", Cities), new OptionDef("c4", "Ville 4", OptionType.Choice, "Sydney", Cities)) { Category = "Temps" },
-        new("calendar", "Calendrier", "Le mois en cours, avec le jour mis en avant.", "\uE787", [WidgetSize.S, WidgetSize.M], () => new CalendarWidget()) { Category = "Temps" },
-        new("weather", "Météo", "Conditions et prévisions (Open-Meteo).", "\uE706", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new WeatherWidget(),
-            new OptionDef("city", "Ville", OptionType.Text, "Paris"),
-            new OptionDef("unit", "Unité", OptionType.Choice, "°C", ["°C", "°F"])) { Detail = m => m.Get("city", "Paris") },
-        new("system", "Système", "Processeur, mémoire et disque.", "\uE9D9", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new SystemWidget()) { Category = "Système" },
-        new("battery", "Batterie", "Niveau de charge et alimentation.", "\uE83F", [WidgetSize.S], () => new BatteryWidget()) { Category = "Système" },
-        new("music", "À l'écoute", "Contrôle la musique en cours (Spotify, navigateur…).", "\uE8D6", [WidgetSize.S, WidgetSize.M], () => new MusicWidget()) { Category = "Personnel" },
-        new("notes", "Note", "Un pense-bête à modifier directement.", "\uE70B", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new NotesWidget(),
-            new OptionDef("title", "Titre", OptionType.Text, "Note")) { Category = "Personnel", Detail = NotesWidget.Summary },
-        new("tasks", "Rappels", "Une liste de choses à faire.", "\uE9D5", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new TasksWidget(),
-            new OptionDef("title", "Titre", OptionType.Text, "Rappels")) { Category = "Personnel", Detail = TasksWidget.Summary },
-        new("photos", "Photos", "Diaporama d'un dossier de votre choix.", "\uE8B9", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new PhotosWidget(),
-            new OptionDef("folder", "Dossier", OptionType.Folder),
-            new OptionDef("every", "Changer toutes les", OptionType.Choice, "1 min", [.. PhotosWidget.Periods.Keys])) { Category = "Personnel", Detail = m => Path.GetFileName(m.Get("folder").TrimEnd('\\', '/')) },
-        new("countdown", "Compte à rebours", "Les jours avant une date importante.", "\uE7C1", [WidgetSize.S], () => new CountdownWidget(),
-            new OptionDef("title", "Événement", OptionType.Text, "Nouvel An"), new OptionDef("date", "Date", OptionType.Date)) { Category = "Temps", Detail = m => m.Get("title", "Nouvel An") },
+        new("clock", "Clock", "Analogue face with a second hand.", "\uE823", [WidgetSize.S, WidgetSize.L], () => new ClockWidget(),
+            new OptionDef("numbers", "Show numbers", OptionType.Bool, "1"),
+            new OptionDef("seconds", "Show second hand", OptionType.Bool, "1")) { Category = "Time" },
+        new("digital", "Digital clock", "The time in large digits and today's date.", "\uE916", [WidgetSize.S, WidgetSize.M], () => new DigitalWidget(),
+            new OptionDef("h12", "12-hour format", OptionType.Bool, "0")) { Category = "Time" },
+        new("world", "World clocks", "Four cities at a glance.", "\uE774", [WidgetSize.M], () => new WorldClockWidget(),
+            new OptionDef("c1", "City 1", OptionType.Choice, "Paris", Cities), new OptionDef("c2", "City 2", OptionType.Choice, "New York", Cities),
+            new OptionDef("c3", "City 3", OptionType.Choice, "Tokyo", Cities), new OptionDef("c4", "City 4", OptionType.Choice, "Sydney", Cities)) { Category = "Time" },
+        new("calendar", "Calendar", "The current month, with today highlighted.", "\uE787", [WidgetSize.S, WidgetSize.M], () => new CalendarWidget()) { Category = "Time" },
+        new("weather", "Weather", "Conditions and forecast (Open-Meteo).", "\uE706", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new WeatherWidget(),
+            new OptionDef("city", "City", OptionType.Text, "Paris"),
+            new OptionDef("unit", "Unit", OptionType.Choice, "°C", ["°C", "°F"])) { Detail = m => m.Get("city", "Paris") },
+        new("system", "System", "Processor, memory and disk.", "\uE9D9", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new SystemWidget()) { Category = "System" },
+        new("battery", "Battery", "Charge level and power source.", "\uE83F", [WidgetSize.S], () => new BatteryWidget()) { Category = "System" },
+        new("music", "Now playing", "Controls the music being played (Spotify, browser…).", "\uE8D6", [WidgetSize.S, WidgetSize.M], () => new MusicWidget()) { Category = "Personal" },
+        new("notes", "Note", "A sticky note you can edit in place.", "\uE70B", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new NotesWidget(),
+            new OptionDef("title", "Title", OptionType.Text, "Note")) { Category = "Personal", Detail = NotesWidget.Summary },
+        new("tasks", "Reminders", "A list of things to do.", "\uE9D5", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new TasksWidget(),
+            new OptionDef("title", "Title", OptionType.Text, "Reminders")) { Category = "Personal", Detail = TasksWidget.Summary },
+        new("photos", "Photos", "Slideshow of a folder of your choice.", "\uE8B9", [WidgetSize.S, WidgetSize.M, WidgetSize.L], () => new PhotosWidget(),
+            new OptionDef("folder", "Folder", OptionType.Folder),
+            new OptionDef("every", "Change every", OptionType.Choice, "1 min", [.. PhotosWidget.Periods.Keys])) { Category = "Personal", Detail = m => Path.GetFileName(m.Get("folder").TrimEnd('\\', '/')) },
+        new("countdown", "Countdown", "The days until an important date.", "\uE7C1", [WidgetSize.S], () => new CountdownWidget(),
+            new OptionDef("title", "Event", OptionType.Text, "New Year"), new OptionDef("date", "Date", OptionType.Date)) { Category = "Time", Detail = m => m.Get("title", "New Year") },
         Custom.Library.BuiltIn("discord"),
     ];
 

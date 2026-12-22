@@ -1,11 +1,11 @@
 {
-  // Modifiez ce fichier : Vitrail le relit dès que vous l'enregistrez.
-  "name": "Mon widget",
-  "description": "Exemple à modifier : l'heure et le processeur.",
+  // Edit this file: Vitrail reads it again as soon as you save it.
+  "name": "My widget",
+  "description": "An example to edit: the time and the processor.",
   "glyph": "E74C",
   "sizes": ["S", "M"],
   "options": [
-    { "key": "title", "label": "Titre", "type": "text", "default": "Mon PC" }
+    { "key": "title", "label": "Title", "type": "text", "default": "My PC" }
   ],
   "sources": {
     "time": { "type": "time" },
@@ -18,7 +18,7 @@
       { "type": "text", "text": "{option.title}", "size": 14, "weight": "bold", "color": "AccentText" },
       { "type": "text", "text": "{time.now|HH:mm}", "size": 40, "weight": "light" },
       { "type": "spacer", "grow": 1 },
-      { "type": "text", "text": "Processeur : {pc.cpu|0 %}", "size": 12, "color": "Fg2" },
+      { "type": "text", "text": "Processor: {pc.cpu|0%}", "size": 12, "color": "Fg2" },
       { "type": "bar", "value": "pc.cpu", "margin": [0, 5, 0, 0] }
     ]
   }

@@ -1,23 +1,23 @@
-# Vitrail : plan
+# Vitrail: plan
 
-**Idée** : des widgets façon macOS posés sur le bureau Windows, dont le verre réfracte réellement le fond d'écran.
+**Idea**: macOS-style widgets on the Windows desktop, with glass that really refracts the wallpaper.
 
-| Couche | Rôle | Dossier |
+| Layer | Role | Folder |
 |---|---|---|
-| Glass | Styles, forme « squircle », flou, réfraction (Snell), dispersion, reflets, ombre | `Glass/` |
-| Core | Réglages JSON, fond d'écran par écran, API Windows, démarrage automatique | `Core/` |
-| Widgets | Une classe par widget + un registre (`WidgetCatalog`) | `Widgets/` |
-| Widgets personnels | Widgets en JSON : définition, liaisons, sources (web, fichier, heure, système, Discord), rechargement à chaud | `Widgets/Custom/` |
-| Views | Fenêtre de widget ; fenêtre principale (`MainWindow`), pages (`Pages`), éditeur de style, contrôles partagés (`Controls`) | `Views/` |
+| Glass | Styles, squircle shape, blur, refraction (Snell), dispersion, highlights, shadow | `Glass/` |
+| Core | JSON settings, per-screen wallpaper, Windows APIs, start with Windows, updates | `Core/` |
+| Widgets | One class per widget + a registry (`WidgetCatalog`) | `Widgets/` |
+| Custom widgets | JSON widgets: definition, bindings, sources (web, file, time, system, Discord), hot reload | `Widgets/Custom/` |
+| Views | Widget window; main window (`MainWindow`), pages (`Pages`), style editor, shared controls (`Controls`) | `Views/` |
 
-## Choix techniques
-- **.NET 10 + WPF** : fenêtres transparentes par pixel, thème Fluent intégré, aucun paquet tiers.
-- **Verre calculé à partir du fond d'écran** : l'image si le fond est fixe (aucun coût au repos), la fenêtre de Wallpaper Engine ou Lively s'il est animé (cadence réglable, pause si les widgets sont recouverts).
-- **Widgets derrière les fenêtres**, remontés quand on affiche le bureau (Win+D).
-- **Style global + style propre à chaque widget** si on le souhaite.
+## Technical choices
+- **.NET 10 + WPF**: per-pixel transparent windows, built-in Fluent theme, no third-party packages.
+- **Glass computed from the wallpaper**: the image if the wallpaper is still (no cost at rest), the Wallpaper Engine or Lively window if it is animated (adjustable rate, paused when the widgets are covered).
+- **Widgets behind the windows**, raised when the desktop is shown (Win+D).
+- **Global style + a style per widget** if wanted.
 
-## Matières
-Auto (suit Windows), Clair, Sombre, Teinté, Transparent (clear), Opaque.
+## Materials
+Auto (follows Windows), Light, Dark, Tinted, Clear, Solid.
 
-## Pistes pour la suite
-- Page « Créer » (éditeur visuel), partage de widgets avec liste des accès demandés, salon vocal Discord, installeur signé.
+## Next ideas
+- “Create” page (visual editor), widget sharing with a list of the access requested, Discord voice channel, signed installer.

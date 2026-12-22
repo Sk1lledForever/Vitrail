@@ -11,18 +11,18 @@ public sealed class NotesWidget : Widget
     public static string Summary(WidgetModel m)
     {
         string line = m.Get("text").Split('\n', '\r').FirstOrDefault(l => l.Trim().Length > 0, "").Trim();
-        return line.Length > 0 ? line : m.Data.ContainsKey("title") ? m.Get("title") : "vide";
+        return line.Length > 0 ? line : m.Data.ContainsKey("title") ? m.Get("title") : "empty";
     }
 
     protected override TimeSpan Interval => TimeSpan.FromHours(1);
 
     protected override void Build()
     {
-        string saved = Preview ? "Penser à arroser les plantes, puis appeler Camille." : Model.Get("text");
+        string saved = Preview ? "Remember to water the plants, then call Camille." : Model.Get("text");
         var box = Ui.Input(saved, 14, true);
         box.IsReadOnly = Preview;
         box.SpellCheck.IsEnabled = false;
-        var hint = Ui.Text("Cliquez pour écrire…", 14, "Fg2").Margin(2, 0);
+        var hint = Ui.Text("Click to write…", 14, "Fg2").Margin(2, 0);
         hint.IsHitTestVisible = false;
         void Hint() => hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         box.TextChanged += (_, _) => { SetData("text", box.Text); Hint(); };
@@ -41,8 +41,8 @@ public sealed class TasksWidget : Widget
         try
         {
             int n = JsonSerializer.Deserialize<List<TaskItem>>(m.Get("items", "[]"))?.Count(i => !i.Done) ?? 0;
-            string t = m.Get("title", "Rappels");
-            return t == "Rappels" ? $"{n} à faire" : $"{t}, {n} à faire";
+            string t = m.Get("title", "Reminders");
+            return t == "Reminders" ? $"{n} to do" : $"{t}, {n} to do";
         }
         catch (JsonException) { return ""; }
     }
@@ -53,7 +53,7 @@ public sealed class TasksWidget : Widget
 
     protected override void Build()
     {
-        if (Preview) _items = [new() { Text = "Réserver le train" }, new() { Text = "Envoyer le devis", Done = true }, new() { Text = "Acheter du café" }];
+        if (Preview) _items = [new() { Text = "Book the train" }, new() { Text = "Send the quote", Done = true }, new() { Text = "Buy coffee" }];
         else try { _items = JsonSerializer.Deserialize<List<TaskItem>>(Model.Get("items", "[]")) ?? []; } catch (JsonException) { }
 
         _count = Ui.Text("", 22, "Fg", FontWeights.SemiBold, HorizontalAlignment.Right);
@@ -61,7 +61,7 @@ public sealed class TasksWidget : Widget
         var scroll = new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, Focusable = false };
         var input = Ui.Input("", 13);
         input.IsReadOnly = Preview;
-        var hint = Ui.Text("Ajouter un rappel", 13, "Fg2").Margin(2, 0);
+        var hint = Ui.Text("Add a reminder", 13, "Fg2").Margin(2, 0);
         hint.IsHitTestVisible = false;
         input.TextChanged += (_, _) => hint.Visibility = input.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         input.KeyDown += (_, e) =>
@@ -73,7 +73,7 @@ public sealed class TasksWidget : Widget
             scroll.ScrollToEnd();
         };
         Children.Add(Ui.Grid("auto * auto", "* auto",
-            Ui.Text(Model.Get("title", "Rappels"), 15, "AccentText", FontWeights.Bold).V(VerticalAlignment.Center), _count.At(0, 1),
+            Ui.Text(Model.Get("title", "Reminders"), 15, "AccentText", FontWeights.Bold).V(VerticalAlignment.Center), _count.At(0, 1),
             scroll.Margin(0, 4, 0, 4).At(1, 0, 2),
             Ui.Grid("auto", "24 *", Ui.Icon("\uE710", 12, "Fg2").H(HorizontalAlignment.Left).Margin(2), input.At(0, 1), hint.At(0, 1)).At(2, 0, 2)));
         Refresh();
@@ -90,10 +90,10 @@ public sealed class TasksWidget : Widget
             var text = Ui.Text(it.Text, 13, it.Done ? "Fg2" : "Fg").V(VerticalAlignment.Center);
             if (it.Done) text.TextDecorations = TextDecorations.Strikethrough;
             text.ToolTip = it.Text;
-            var check = Ui.Button(it.Done ? "\uEC61" : "\uEA3A", 15, it.Done ? "Marquer à faire" : "Marquer comme fait",
+            var check = Ui.Button(it.Done ? "\uEC61" : "\uEA3A", 15, it.Done ? "Mark as to do" : "Mark as done",
                 () => { if (Preview) return; it.Done = !it.Done; Refresh(); Persist(); }, it.Done ? "Accent" : "Fg2");
             check.Padding = new(2);
-            var del = Ui.Button("\uE711", 9, "Supprimer", () => { _items.Remove(it); Refresh(); Persist(); }, "Fg2");
+            var del = Ui.Button("\uE711", 9, "Delete", () => { _items.Remove(it); Refresh(); Persist(); }, "Fg2");
             del.Opacity = 0;
             var row = Ui.Grid("23", "24 *", check.H(HorizontalAlignment.Left), text.At(0, 1), del.H(HorizontalAlignment.Right).At(0, 1));
             row.Background = Brushes.Transparent;
@@ -106,14 +106,14 @@ public sealed class TasksWidget : Widget
 
 public sealed class PhotosWidget : Widget
 {
-    public static readonly Dictionary<string, int> Periods = new() { ["15 s"] = 15, ["1 min"] = 60, ["10 min"] = 600, ["1 h"] = 3600, ["1 jour"] = 86400 };
+    public static readonly Dictionary<string, int> Periods = new() { ["15 s"] = 15, ["1 min"] = 60, ["10 min"] = 600, ["1 h"] = 3600, ["1 day"] = 86400 };
     static readonly string[] Ext = [".jpg", ".jpeg", ".png", ".bmp", ".webp", ".heic", ".tif", ".tiff"];
 
     public override bool FullBleed => true;
     protected override TimeSpan Interval => TimeSpan.FromSeconds(Periods.GetValueOrDefault(Model.Get("every", "1 min"), 60));
     readonly Image _img = new() { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    readonly StackPanel _msg = Ui.Stack(Orientation.Vertical, Ui.Icon("\uE8B9", 28), Ui.Text("Aucune photo", 13, "Fg", FontWeights.SemiBold, HorizontalAlignment.Center).Margin(0, 8),
-        Ui.Text("Clic droit › Modifier", 11.5, "Fg2", null, HorizontalAlignment.Center));
+    readonly StackPanel _msg = Ui.Stack(Orientation.Vertical, Ui.Icon("\uE8B9", 28), Ui.Text("No photos", 13, "Fg", FontWeights.SemiBold, HorizontalAlignment.Center).Margin(0, 8),
+        Ui.Text("Right click › Edit", 11.5, "Fg2", null, HorizontalAlignment.Center));
     bool _busy;
 
     protected override void Build()
@@ -150,7 +150,7 @@ public sealed class PhotosWidget : Widget
                 .Where(f => Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Take(5000)];
         }
         catch (IOException) { return null; }
-        for (int i = 0; i < 5 && files.Length > 0; i++) // un fichier illisible ne doit pas vider le cadre
+        for (int i = 0; i < 5 && files.Length > 0; i++) // one unreadable file must not empty the frame
             try { return Images.Load(files[Random.Shared.Next(files.Length)], 900); }
             catch (Exception e) when (e is IOException or NotSupportedException or UnauthorizedAccessException or COMException or ArgumentException or OverflowException or FileFormatException) { }
         return null;
@@ -182,9 +182,9 @@ public sealed class MusicWidget : Widget
         cover.Width = cover.Height = size;
         cover.Clip = Squircle.Geometry(size, size, s ? 14 : 20);
         double b = s ? 14 : 18;
-        _play = Ui.Button("\uE768", b + 3, "Lecture / pause", () => Do(x => x.TryTogglePlayPauseAsync().AsTask()));
-        var buttons = Ui.Stack(Orientation.Horizontal, Ui.Button("\uE892", b, "Précédent", () => Do(x => x.TrySkipPreviousAsync().AsTask())),
-            _play.Margin(s ? 4 : 10, 0, s ? 4 : 10), Ui.Button("\uE893", b, "Suivant", () => Do(x => x.TrySkipNextAsync().AsTask())));
+        _play = Ui.Button("\uE768", b + 3, "Play / pause", () => Do(x => x.TryTogglePlayPauseAsync().AsTask()));
+        var buttons = Ui.Stack(Orientation.Horizontal, Ui.Button("\uE892", b, "Previous", () => Do(x => x.TrySkipPreviousAsync().AsTask())),
+            _play.Margin(s ? 4 : 10, 0, s ? 4 : 10), Ui.Button("\uE893", b, "Next", () => Do(x => x.TrySkipNextAsync().AsTask())));
         buttons.HorizontalAlignment = HorizontalAlignment.Center;
         if (s)
         {
@@ -212,7 +212,7 @@ public sealed class MusicWidget : Widget
     {
         if (Preview)
         {
-            (_title.Text, _artist.Text) = ("Lumière bleue", "Les Vitraux");
+            (_title.Text, _artist.Text) = ("Blue Light", "The Stained Glass");
             _art.Source = Backdrop.Sample.Crop(900, 0, 400, 400);
             _bar.Width = 60; SetPlay(true);
             return;
@@ -232,7 +232,7 @@ public sealed class MusicWidget : Widget
             string key = $"{s.SourceAppUserModelId}|{p.Title}|{p.Artist}|{p.Thumbnail is not null}";
             if (key == _key) return;
             _key = key;
-            _title.Text = string.IsNullOrWhiteSpace(p.Title) ? "Lecture en cours" : p.Title;
+            _title.Text = string.IsNullOrWhiteSpace(p.Title) ? "Now playing" : p.Title;
             _artist.Text = p.Artist;
             _art.Source = null;
             if (p.Thumbnail is null) return;
@@ -250,7 +250,7 @@ public sealed class MusicWidget : Widget
     {
         if (_key == "") return;
         _key = "";
-        (_title.Text, _artist.Text) = ("Rien en lecture", "Lancez un morceau");
+        (_title.Text, _artist.Text) = ("Nothing playing", "Play a track");
         _art.Source = null; _bar.Width = 0; SetPlay(false);
     }
 }

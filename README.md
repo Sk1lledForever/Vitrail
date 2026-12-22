@@ -1,42 +1,42 @@
 # Vitrail
 
-![Les widgets de Vitrail](docs/apercu.png)
+![Vitrail's widgets](docs/preview.png)
 
-Des widgets de bureau façon macOS pour Windows, en Liquid Glass. .NET 10, WPF, aucune dépendance tierce.
+macOS-style desktop widgets for Windows, in Liquid Glass. .NET 10, WPF, no third-party dependencies.
 
-## Installer
-1. Installer le [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
-2. Télécharger `Vitrail.exe` depuis la [dernière version](https://github.com/Sk1lledForever/Vitrail/releases/latest) et le placer dans un dossier à vous, par exemple `Documents\Vitrail`.
+## Install
+1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
+2. Download `Vitrail.exe` from the [latest release](https://github.com/Sk1lledForever/Vitrail/releases/latest) and put it in a folder of your own, such as `Documents\Vitrail`.
 
-Le fichier n'est pas signé : Windows peut afficher un avertissement au premier lancement.
-Vitrail se met ensuite à jour seul (Réglages › Mises à jour pour le désactiver).
+The file is not signed, so Windows may show a warning the first time you open it.
+After that, Vitrail updates itself (you can turn this off in Settings › Updates).
 
-## Lancer
-- Depuis les sources : `dotnet run -c Release`
+## Run from source
+`dotnet run -c Release`
 
-## Utiliser
-- **Ajouter** : galerie, choix de la taille, « Ajouter ». L'icône près de l'horloge rouvre la fenêtre.
-- **Déplacer** : glisser le widget ; il s'aligne sur la grille.
-- **Modifier** : clic droit, ou page « Mes widgets » (taille, matière, options, style propre au widget).
-- **Retirer** : « Annuler » le rétablit avec son contenu ; ensuite, « Rétablir » dans le menu de l'icône, jusqu'à la fermeture de Vitrail.
+## Use
+- **Add**: open the gallery, pick a size, click “Add”. The icon near the clock reopens the window.
+- **Move**: drag the widget; it snaps to the grid.
+- **Edit**: right-click it, or use the “My widgets” page (size, material, options, the widget's own style).
+- **Remove**: “Undo” brings it back with its content; after that, use “Restore” in the icon's menu until Vitrail closes.
 
-## Personnaliser
-Matières Auto, Clair, Sombre, Teinté, Transparent et Opaque ; teinte, accent, flou, réfraction, épaisseur du bord,
-dispersion, reflets, saturation, arrondi, ombre, police et couleur du texte.
+## Customise
+Auto, Light, Dark, Tinted, Clear and Solid materials; tint, accent, blur, refraction, edge thickness,
+dispersion, highlights, saturation, corner radius, shadow, font and text colour.
 
-## Ajouter un widget
-Sans coder : un fichier JSON, voir [WIDGETS.md](WIDGETS.md). En C# :
-Créer une classe dérivée de `Widget` (`Build` construit, `Tick` rafraîchit), puis l'inscrire dans `WidgetCatalog.BuiltIn`.
+## Add a widget
+Without coding: a JSON file, see [WIDGETS.md](WIDGETS.md). In C#:
+create a class derived from `Widget` (`Build` creates the content, `Tick` refreshes it), then add it to `WidgetCatalog.BuiltIn`.
 
-## Options de ligne de commande
-| Option | Effet |
+## Command-line options
+| Option | Effect |
 |---|---|
-| `--version` | Affiche la version |
-| `--silent` | Démarre sans ouvrir la fenêtre |
-| `--data <dossier>` | Autre dossier de réglages (par défaut `%APPDATA%\Vitrail`) |
-| `--render <dossier>` | Produit des planches de contrôle sans toucher au bureau |
-| `--only planches\|pages\|editeurs` | Avec `--render`, une partie seulement (à lancer en parallèle) |
+| `--version` | Prints the version |
+| `--silent` | Starts without opening the window |
+| `--data <folder>` | Uses another settings folder (default: `%APPDATA%\Vitrail`) |
+| `--render <folder>` | Produces check sheets without touching the desktop |
+| `--only sheets\|pages\|editors` | With `--render`, produces one part only (they can run in parallel) |
 
-## Publier une version
-Augmenter `<Version>` dans `Vitrail.csproj`, enregistrer dans Git, puis `powershell -ExecutionPolicy Bypass -File release.ps1`.
-Les Vitrail installés prennent la nouvelle version dans les six heures.
+## Publish a version
+Increase `<Version>` in `Vitrail.csproj`, commit, then run `powershell -ExecutionPolicy Bypass -File release.ps1`.
+Installed copies pick up the new version within six hours.

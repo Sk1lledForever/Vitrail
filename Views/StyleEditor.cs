@@ -3,56 +3,56 @@ using System.Windows.Automation;
 namespace Vitrail.Views;
 
 /// <summary>
-/// Réglages d'un <see cref="GlassStyle"/> : l'essentiel d'abord, l'optique sous « Avancé ».
-/// Les contrôles sont créés une fois puis resynchronisés, pour garder le focus et le défilement.
+/// Settings for a <see cref="GlassStyle"/>: the essentials first, the optics under “Advanced”.
+/// The controls are created once and then resynchronised, to keep the focus and scroll position.
 /// </summary>
 public sealed class StyleEditor : StackPanel
 {
     static readonly string[] Swatches = ["#3B82F6", "#5E5CE6", "#BF5AF2", "#FF375F", "#FF453A", "#FF9F0A", "#FFD60A", "#30D158", "#40C8E0", "#8E8E93", "#1C1C1E", "#FFFFFF"];
     static string[]? _fonts;
-    static bool _advanced; // « Avancé » reste ouvert d'une page à l'autre
+    static bool _advanced; // “Advanced” stays open from one page to the next
 
     readonly GlassStyle _s;
     readonly Action _changed;
     readonly List<Action> _sync = [];
     bool _syncing;
 
-    /// <param name="style">Style modifié sur place.</param>
-    /// <param name="baseline">Style de référence repris par le bouton de réinitialisation.</param>
-    /// <param name="resetName">Texte de ce bouton.</param>
-    /// <param name="changed">Appelé après chaque modification.</param>
-    /// <param name="notify">Affiche un message avec une annulation possible.</param>
+    /// <param name="style">Style modified in place.</param>
+    /// <param name="baseline">Reference style used by the reset button.</param>
+    /// <param name="resetName">Text of that button.</param>
+    /// <param name="changed">Called after each change.</param>
+    /// <param name="notify">Shows a message that may offer to undo.</param>
     public StyleEditor(GlassStyle style, Func<GlassStyle> baseline, string resetName, Action changed, Action<string, Action?> notify)
     {
         (_s, _changed) = (style, changed);
 
         var tiles = new WrapPanel();
         foreach (var m in Enum.GetValues<Material>()) tiles.Children.Add(Tile(m));
-        Children.Add(Theme.Section("Matière", tiles));
+        Children.Add(Theme.Section("Material", tiles));
 
-        var tint = ColorRow("Teinte du verre", () => _s.Tint, v => _s.Tint = v);
+        var tint = ColorRow("Glass tint", () => _s.Tint, v => _s.Tint = v);
         _sync.Add(() => tint.Visibility = _s.Material is Material.Tinted or Material.Solid ? Visibility.Visible : Visibility.Collapsed);
-        Children.Add(Theme.Section("Couleurs", tint, ColorRow("Accent (trotteuse, titres, jour)", () => _s.Accent, v => _s.Accent = v)));
+        Children.Add(Theme.Section("Colours", tint, ColorRow("Accent (second hand, titles, day)", () => _s.Accent, v => _s.Accent = v)));
 
         _fonts ??= [.. Fonts.SystemFontFamilies.Select(f => f.Source).Append(GlassStyle.DefaultFont).Distinct().Order()];
-        Children.Add(Theme.Section("Texte et forme",
-            Theme.Row("Couleur du texte", Combo(Enum.GetValues<TextMode>(), () => _s.Text,
-                t => t switch { TextMode.Auto => "Auto (selon le fond)", TextMode.Light => "Toujours clair", _ => "Toujours sombre" }, v => _s.Text = v)),
-            Theme.Row("Police", Combo(_fonts, () => _s.Font, f => f, v => _s.Font = v)),
-            Slide("Arrondi", 0, 82, () => _s.Radius, v => _s.Radius = v, Num),
-            Slide("Ombre", 0, 1, () => _s.Shadow, v => _s.Shadow = v, Pct)));
+        Children.Add(Theme.Section("Text and shape",
+            Theme.Row("Text colour", Combo(Enum.GetValues<TextMode>(), () => _s.Text,
+                t => t switch { TextMode.Auto => "Auto (based on the background)", TextMode.Light => "Always light", _ => "Always dark" }, v => _s.Text = v)),
+            Theme.Row("Font", Combo(_fonts, () => _s.Font, f => f, v => _s.Font = v)),
+            Slide("Corner radius", 0, 82, () => _s.Radius, v => _s.Radius = v, Num),
+            Slide("Shadow", 0, 1, () => _s.Shadow, v => _s.Shadow = v, Pct)));
 
-        var opacity = Slide("Intensité de la teinte", 0, 1, () => _s.TintOpacity, v => _s.TintOpacity = v, Pct);
-        _sync.Add(() => ((TextBlock)opacity.Children[0]).Text = _s.Material == Material.Solid ? "Opacité" : "Intensité de la teinte");
+        var opacity = Slide("Tint strength", 0, 1, () => _s.TintOpacity, v => _s.TintOpacity = v, Pct);
+        _sync.Add(() => ((TextBlock)opacity.Children[0]).Text = _s.Material == Material.Solid ? "Opacity" : "Tint strength");
         var advanced = new Expander
         {
-            Header = "Avancé : optique du verre", IsExpanded = _advanced, Margin = new(0, 6, 0, 14), HorizontalAlignment = HorizontalAlignment.Stretch,
+            Header = "Advanced: glass optics", IsExpanded = _advanced, Margin = new(0, 6, 0, 14), HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = Ui.Stack(Orientation.Vertical, opacity,
-                Slide("Flou", 0, 40, () => _s.Blur, v => _s.Blur = v, Num),
-                Slide("Réfraction", 0, 3, () => _s.Refraction, v => _s.Refraction = v, Pct),
-                Slide("Épaisseur du bord", 4, 60, () => _s.Bezel, v => _s.Bezel = v, Num),
+                Slide("Blur", 0, 40, () => _s.Blur, v => _s.Blur = v, Num),
+                Slide("Refraction", 0, 3, () => _s.Refraction, v => _s.Refraction = v, Pct),
+                Slide("Edge thickness", 4, 60, () => _s.Bezel, v => _s.Bezel = v, Num),
                 Slide("Dispersion", 0, 1, () => _s.Dispersion, v => _s.Dispersion = v, Pct),
-                Slide("Reflets", 0, 1, () => _s.Specular, v => _s.Specular = v, Pct),
+                Slide("Highlights", 0, 1, () => _s.Specular, v => _s.Specular = v, Pct),
                 Slide("Saturation", 0, 2.5, () => _s.Saturation, v => _s.Saturation = v, Pct)),
         };
         advanced.Expanded += (_, _) => _advanced = true;
@@ -64,12 +64,12 @@ public sealed class StyleEditor : StackPanel
             var before = _s.Clone();
             Copy(baseline(), _s);
             Sync(); _changed();
-            notify("Style réinitialisé.", () => { Copy(before, _s); Sync(); _changed(); });
+            notify("Style reset.", () => { Copy(before, _s); Sync(); _changed(); });
         }, glyph: "\uE777").H(HorizontalAlignment.Left));
         Sync();
     }
 
-    static string Pct(double v) => $"{v * 100:0} %";
+    static string Pct(double v) => $"{v * 100:0}%";
     static string Num(double v) => $"{v:0}";
 
     static void Copy(GlassStyle from, GlassStyle to)
@@ -78,7 +78,7 @@ public sealed class StyleEditor : StackPanel
             if (p.CanWrite) p.SetValue(to, p.GetValue(from));
     }
 
-    /// <summary>Remet chaque contrôle en accord avec le style, sans déclencher de modification.</summary>
+    /// <summary>Brings each control in line with the style, without triggering a change.</summary>
     void Sync()
     {
         _syncing = true;
@@ -88,7 +88,7 @@ public sealed class StyleEditor : StackPanel
 
     static void Select(Button b, string name, bool on)
     {
-        AutomationProperties.SetName(b, name + (on ? " (sélectionné)" : ""));
+        AutomationProperties.SetName(b, name + (on ? " (selected)" : ""));
         if (on) b.SetResourceReference(Control.BorderBrushProperty, "AccentFillColorDefaultBrush");
         else b.BorderBrush = Brushes.Transparent;
     }
@@ -157,7 +157,7 @@ public sealed class StyleEditor : StackPanel
             dot.Background = Fill(h);
             _sync.Add(() => Select(b, h, h.Equals(get(), StringComparison.OrdinalIgnoreCase)));
         }
-        var (own, ownDot) = Add("", () => { }); // couleur choisie hors de la palette
+        var (own, ownDot) = Add("", () => { }); // colour chosen outside the palette
         _sync.Add(() =>
         {
             string h = get();
@@ -166,12 +166,12 @@ public sealed class StyleEditor : StackPanel
             own.ToolTip = h;
             Select(own, h, true);
         });
-        wrap.Children.Add(Theme.Button("Autre…", () =>
+        wrap.Children.Add(Theme.Button("Other…", () =>
         {
             var c = GlassStyle.Parse(get(), Colors.Gray);
             using var d = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = System.Drawing.Color.FromArgb(c.R, c.G, c.B) };
             if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK) Pick($"#{d.Color.R:X2}{d.Color.G:X2}{d.Color.B:X2}");
-        }, name: label + " : autre couleur").Margin(4, 0, 0, 3));
+        }, name: label + ": other colour").Margin(4, 0, 0, 3));
         return Ui.Stack(Orientation.Vertical, Theme.Label(label), wrap);
     }
 }

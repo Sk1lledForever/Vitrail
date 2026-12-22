@@ -5,16 +5,16 @@ namespace Vitrail;
 
 public static class Program
 {
-    /// <summary>Icône embarquée, absente seulement lors de la toute première génération.</summary>
+    /// <summary>Embedded icon, missing only during the very first build.</summary>
     public static Uri? IconUri { get; private set; }
 
     [STAThread]
     public static void Main(string[] args)
     {
-        if (args.Contains("--version")) { Console.Write(Updater.Current); return; } // aussi l'essai de démarrage d'une mise à jour
+        if (args.Contains("--version")) { Console.Write(Updater.Current); return; } // also the start-up test of an update
         Run(args);
         if (!Updater.Restarting) return;
-        // Après la fermeture complète, pour que la nouvelle version ne trouve pas l'ancienne encore ouverte.
+        // After closing completely, so that the new version doesn't find the old one still open.
         var again = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
         foreach (var a in args.Where(a => a != "--silent").Append("--silent")) again.ArgumentList.Add(a);
         System.Diagnostics.Process.Start(again)?.Dispose();
@@ -24,9 +24,9 @@ public static class Program
     {
         string? Arg(string n) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture =
-            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("fr-FR");
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("en-GB");
         FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
-            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage("fr-FR")));
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage("en-GB")));
         if (Arg("--data") is { } data) Store.Folder = Path.GetFullPath(data);
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -43,7 +43,7 @@ public static class Program
         string key = "Vitrail-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Store.Folder.ToLowerInvariant())))[..12];
         using var mutex = new Mutex(true, key, out bool first);
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, key + "-open");
-        if (!first) { signal.Set(); return; } // déjà lancé : on ouvre simplement sa fenêtre
+        if (!first) { signal.Set(); return; } // already running: just open its window
 
         app.DispatcherUnhandledException += (_, e) => { Log.Write(e.Exception); e.Handled = true; };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write((Exception)e.ExceptionObject);
@@ -89,7 +89,7 @@ public static class Program
     {
         var m = TrayMenu(app);
         m.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-        // Au premier plan, le menu reçoit le clavier et se ferme quand on clique ailleurs.
+        // In the foreground, the menu gets the keyboard and closes when you click elsewhere.
         m.Opened += (_, _) => { if (PresentationSource.FromVisual(m) is System.Windows.Interop.HwndSource h) Native.SetForegroundWindow(h.Handle); m.Focus(); };
         m.IsOpen = true;
     }
@@ -104,15 +104,15 @@ public static class Program
             i.Click += (_, _) => act();
             m.Items.Add(i);
         }
-        Add("Ouvrir Vitrail", "\uE8A7", () => MainWindow.Open());
-        Add("Ajouter un widget", "\uE710", () => MainWindow.Open(AppPage.Gallery));
-        Add("Apparence", "\uE790", () => MainWindow.Open(AppPage.Look));
+        Add("Open Vitrail", "\uE8A7", () => MainWindow.Open());
+        Add("Add a widget", "\uE710", () => MainWindow.Open(AppPage.Gallery));
+        Add("Appearance", "\uE790", () => MainWindow.Open(AppPage.Look));
         m.Items.Add(new Separator());
-        if (WidgetManager.RemovedName is { } name) Add($"Rétablir « {name} »", "\uE7A7", WidgetManager.UndoRemove);
-        Add("Masquer les widgets", null, () => WidgetManager.SetHidden(!Store.Current.Hidden), Store.Current.Hidden);
-        Add("Verrouiller les positions", null, () => WidgetManager.SetLocked(!Store.Current.Locked), Store.Current.Locked);
+        if (WidgetManager.RemovedName is { } name) Add($"Restore “{name}”", "\uE7A7", WidgetManager.UndoRemove);
+        Add("Hide widgets", null, () => WidgetManager.SetHidden(!Store.Current.Hidden), Store.Current.Hidden);
+        Add("Lock positions", null, () => WidgetManager.SetLocked(!Store.Current.Locked), Store.Current.Locked);
         m.Items.Add(new Separator());
-        Add("Quitter", "\uE7E8", () => app.Shutdown());
+        Add("Quit", "\uE7E8", () => app.Shutdown());
         return m;
     }
 }

@@ -4,7 +4,7 @@ using System.Windows.Threading;
 
 namespace Vitrail.Views;
 
-/// <summary>Pages « Mes widgets », « Galerie » et « Apparence ».</summary>
+/// <summary>“My widgets”, “Gallery” and “Appearance” pages.</summary>
 public static class Pages
 {
     public static StackPanel Header(string title, string sub) => Ui.Stack(Orientation.Vertical,
@@ -16,17 +16,17 @@ public static class Pages
     {
         v.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         v.Focusable = false;
-        // La marge basse laisse la place au message temporaire.
+        // The bottom margin leaves room for the temporary message.
         v.Content = Ui.Stack(Orientation.Vertical, items).Margin(20, 14, 20, 76);
         return v;
     }
 
-    // ---- Mes widgets
+    // ---- My widgets
 
     public static ScrollViewer Mine(MainWindow win)
     {
-        var head = Ui.Grid("auto", "* auto", Header("Mes widgets", "Les widgets posés sur le bureau."),
-            Theme.Button("Ajouter", () => win.Navigate(AppPage.Gallery), true, "\uE710", "Ajouter un widget").At(0, 1)).Margin(0, 0, 0, 16);
+        var head = Ui.Grid("auto", "* auto", Header("My widgets", "The widgets on your desktop."),
+            Theme.Button("Add", () => win.Navigate(AppPage.Gallery), true, "\uE710", "Add a widget").At(0, 1)).Margin(0, 0, 0, 16);
         var cards = new CardGrid();
         foreach (var m in Store.Current.Widgets)
             if (WidgetCatalog.Find(m.Kind) is { } k && WidgetManager.Get(m.Id) is { } w) cards.Children.Add(MineCard(win, w, k));
@@ -34,25 +34,25 @@ public static class Pages
         if (cards.Children.Count == 0)
         {
             var empty = Ui.Stack(Orientation.Vertical, Theme.Glyph("\uECA5", 34).H(HorizontalAlignment.Center),
-                Theme.Label("Votre bureau est vide", 18, false, FontWeights.SemiBold).H(HorizontalAlignment.Center).Margin(0, 12, 0, 2),
-                Theme.Label("Ajoutez un premier widget depuis la galerie.", 14, true).H(HorizontalAlignment.Center).Margin(0, 0, 0, 16),
-                Theme.Button("Ouvrir la galerie", () => win.Navigate(AppPage.Gallery)).H(HorizontalAlignment.Center));
+                Theme.Label("Your desktop is empty", 18, false, FontWeights.SemiBold).H(HorizontalAlignment.Center).Margin(0, 12, 0, 2),
+                Theme.Label("Add your first widget from the gallery.", 14, true).H(HorizontalAlignment.Center).Margin(0, 0, 0, 16),
+                Theme.Button("Open the gallery", () => win.Navigate(AppPage.Gallery)).H(HorizontalAlignment.Center));
             return Scroll(head, Theme.Card(empty, 48));
         }
         if (!Store.Current.Hidden) return Scroll(head, cards);
-        var hidden = Theme.Card(Ui.Grid("auto", "* auto", Theme.Label("Les widgets sont masqués."),
-            Theme.Button("Afficher", () => WidgetManager.SetHidden(false), name: "Afficher les widgets").At(0, 1)), 12);
+        var hidden = Theme.Card(Ui.Grid("auto", "* auto", Theme.Label("The widgets are hidden."),
+            Theme.Button("Show", () => WidgetManager.SetHidden(false), name: "Show widgets").At(0, 1)), 12);
         return Scroll(head, hidden, cards);
     }
 
     static Border MineCard(MainWindow win, WidgetWindow w, WidgetKind k)
     {
         var m = w.Model;
-        string detail = k.Detail(m), style = m.Style is null ? "Style global" : Theme.MaterialName(m.Style.Material);
+        string detail = k.Detail(m), style = m.Style is null ? "Global style" : Theme.MaterialName(m.Style.Material);
         var name = Theme.Label(detail.Length > 0 ? $"{k.Name} · {detail}" : k.Name, 15, false, FontWeights.SemiBold);
         name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis;
-        var edit = Theme.Button("Modifier", () => win.ShowEditor(w), name: $"Modifier {k.Name} {detail}".Trim());
-        var del = Theme.Button("Retirer", () => WidgetManager.Remove(m), name: $"Retirer {k.Name} {detail}".Trim());
+        var edit = Theme.Button("Edit", () => win.ShowEditor(w), name: $"Edit {k.Name} {detail}".Trim());
+        var del = Theme.Button("Remove", () => WidgetManager.Remove(m), name: $"Remove {k.Name} {detail}".Trim());
         return Tile(Theme.Frame(new Mirror(w, 540, 170, m.Size == WidgetSize.S ? 0.8 : 0.66), 170), name,
             Theme.Label($"{Theme.SizeName(m.Size)} · {style}", 12.5, true),
             Ui.Stack(Orientation.Horizontal, edit.Margin(0, 0, 8), del));
@@ -66,20 +66,20 @@ public static class Pages
         return c;
     }
 
-    // ---- Galerie
+    // ---- Gallery
 
     public static ScrollViewer Gallery(MainWindow win)
     {
         var cards = new CardGrid();
         var all = WidgetCatalog.All.Select(k => (Kind: k, Card: GalleryCard(win, k))).ToArray();
         foreach (var (_, c) in all) cards.Children.Add(c);
-        var none = Theme.Label("Aucun widget ne correspond à cette recherche.", 14, true).Margin(2, 12);
-        string[] categories = ["Tous", .. new[] { "Temps", "Infos", "Système", "Personnel" }.Union(all.Select(x => x.Kind.Category))];
+        var none = Theme.Label("No widget matches this search.", 14, true).Margin(2, 12);
+        string[] categories = ["All", .. new[] { "Time", "Info", "System", "Personal" }.Union(all.Select(x => x.Kind.Category))];
         string cat = categories[0];
 
         var search = new TextBox { Width = 220, VerticalAlignment = VerticalAlignment.Top };
-        AutomationProperties.SetName(search, "Rechercher un widget");
-        var hint = Theme.Label("Rechercher", 14, true).Margin(12);
+        AutomationProperties.SetName(search, "Search for a widget");
+        var hint = Theme.Label("Search", 14, true).Margin(12);
         hint.IsHitTestVisible = false;
         void Filter()
         {
@@ -98,11 +98,11 @@ public static class Pages
         }
         search.TextChanged += (_, _) => Filter();
         var chips = new WrapPanel();
-        foreach (var c in categories) chips.Children.Add(Theme.Chip(c, "categorie", c == cat, () => { cat = c; Filter(); }));
+        foreach (var c in categories) chips.Children.Add(Theme.Chip(c, "category", c == cat, () => { cat = c; Filter(); }));
         Filter();
-        var folder = Theme.Button("Mes créations", Widgets.Custom.Library.OpenFolder, glyph: "\uE8B7", name: "Ouvrir le dossier de mes créations");
-        folder.ToolTip = "Ouvre le dossier où créer vos propres widgets";
-        return Scroll(Ui.Grid("auto", "* auto", Header("Galerie", "Choisissez un widget et sa taille : il se pose sur le bureau."), folder.At(0, 1)).Margin(0, 0, 0, 16),
+        var folder = Theme.Button("My creations", Widgets.Custom.Library.OpenFolder, glyph: "\uE8B7", name: "Open the folder of my creations");
+        folder.ToolTip = "Opens the folder where you can create your own widgets";
+        return Scroll(Ui.Grid("auto", "* auto", Header("Gallery", "Choose a widget and its size: it goes straight to your desktop."), folder.At(0, 1)).Margin(0, 0, 0, 16),
             Ui.Grid("auto", "* auto", chips, Ui.Grid("auto", "*", search, hint).V(VerticalAlignment.Top).At(0, 1)).Margin(0, 0, 0, 12), cards, none);
     }
 
@@ -121,30 +121,30 @@ public static class Pages
         if (k.Sizes.Length > 1)
             foreach (var s in k.Sizes)
             {
-                var c = Theme.Chip(s.ToString(), "taille-" + k.Id, s == size, () => { size = s; Preview(); });
+                var c = Theme.Chip(s.ToString(), "size-" + k.Id, s == size, () => { size = s; Preview(); });
                 c.ToolTip = Theme.SizeName(s); c.Margin = new(0, 0, 4, 0);
                 AutomationProperties.SetName(c, $"{k.Name}, {Theme.SizeName(s)}");
                 sizes.Children.Add(c);
             }
-        var add = Theme.Button("Ajouter", () => { WidgetManager.Add(k.Id, size); win.Notify($"« {k.Name} » ajouté au bureau."); }, true, name: "Ajouter " + k.Name);
+        var add = Theme.Button("Add", () => { WidgetManager.Add(k.Id, size); win.Notify($"“{k.Name}” added to the desktop."); }, true, name: "Add " + k.Name);
         return Tile(frame, Theme.Label(k.Name, 15, false, FontWeights.SemiBold), Theme.Label(k.Description, 12.5, true),
             Ui.Grid("auto", "* auto", sizes.V(VerticalAlignment.Center), add.At(0, 1)));
     }
 
-    // ---- Apparence
+    // ---- Appearance
 
     public static UIElement Look(MainWindow win)
     {
         static WidgetModel M(string k, WidgetSize s) => new() { Kind = k, Size = s };
         var style = Store.Current.Style;
         PreviewStage? stage = null;
-        var editor = new StyleEditor(style, () => new GlassStyle(), "Réinitialiser", () =>
+        var editor = new StyleEditor(style, () => new GlassStyle(), "Reset", () =>
         {
             stage?.Apply(style);
             WidgetManager.ApplyStyles();
             Store.SaveSoon();
         }, win.Notify);
-        return new PreviewSplit(Scroll(Header("Apparence", "Le style de tous les widgets, sauf ceux qui ont le leur.").Margin(0, 0, 0, 16), editor), compact =>
+        return new PreviewSplit(Scroll(Header("Appearance", "The style of every widget, except those that have their own.").Margin(0, 0, 0, 16), editor), compact =>
         {
             const double g = 14;
             double z = compact ? 0.78 : 0.9, a = 164 * z, b = 344 * z, p = compact ? 14 : 22;
@@ -157,7 +157,7 @@ public static class Pages
     }
 }
 
-/// <summary>Options, taille et style propre d'un widget, à côté de son aperçu réel.</summary>
+/// <summary>A widget's options, size and own style, next to its real preview.</summary>
 public sealed class EditPage : ContentControl
 {
     readonly StackPanel _style = new();
@@ -176,21 +176,21 @@ public sealed class EditPage : ContentControl
         _apply.Tick += (_, _) => Flush();
         var kind = WidgetCatalog.Find(w.Model.Kind)!;
 
-        _back = Theme.Button("Mes widgets", () => win.Navigate(AppPage.Mine), glyph: "\uE72B", name: "Retour à Mes widgets");
-        _back.ToolTip = "Retour (Échap)";
+        _back = Theme.Button("My widgets", () => win.Navigate(AppPage.Mine), glyph: "\uE72B", name: "Back to My widgets");
+        _back.ToolTip = "Back (Esc)";
         var opts = new List<UIElement>();
-        if (kind.Sizes.Length > 1) opts.Add(Theme.Row("Taille", Theme.Combo(kind.Sizes, w.Model.Size, Theme.SizeName, w.Resize)));
+        if (kind.Sizes.Length > 1) opts.Add(Theme.Row("Size", Theme.Combo(kind.Sizes, w.Model.Size, Theme.SizeName, w.Resize)));
         foreach (var o in kind.Options) opts.Add(Option(o));
 
         var items = new List<UIElement> { _back.H(HorizontalAlignment.Left).Margin(0, 0, 0, 12), Pages.Header(kind.Name, kind.Description).Margin(0, 0, 0, 8) };
         if (opts.Count > 0) items.Add(Theme.Section("Options", [.. opts]));
-        items.Add(Theme.Section("Style", Theme.Row("Style personnalisé", Theme.Switch(w.Model.Style is not null, on =>
+        items.Add(Theme.Section("Style", Theme.Row("Custom style", Theme.Switch(w.Model.Style is not null, on =>
         {
             w.Model.Style = on ? Store.Current.Style.Clone() : null;
             ShowStyle(); Changed();
-        }), "Sinon, ce widget suit la page Apparence.")));
+        }), "Otherwise, this widget follows the Appearance page.")));
         items.Add(_style);
-        items.Add(Theme.Button("Retirer du bureau", () => WidgetManager.Remove(w.Model), glyph: "\uE74D").H(HorizontalAlignment.Left).Margin(0, 6));
+        items.Add(Theme.Button("Remove from desktop", () => WidgetManager.Remove(w.Model), glyph: "\uE74D").H(HorizontalAlignment.Left).Margin(0, 6));
         ShowStyle();
         Content = _split = new PreviewSplit(Pages.Scroll([.. items]), compact => compact
             ? Theme.Frame(new Mirror(w, 900, 170, 0.8), 170)
@@ -201,7 +201,7 @@ public sealed class EditPage : ContentControl
 
     public void RefreshPreview() => _split.Refresh();
 
-    /// <summary>Applique tout de suite une option encore en attente.</summary>
+    /// <summary>Applies an option that is still pending right away.</summary>
     public void Flush()
     {
         if (!_apply.IsEnabled) return;
@@ -215,7 +215,7 @@ public sealed class EditPage : ContentControl
     {
         _style.Children.Clear();
         if (Widget.Model.Style is { } s)
-            _style.Children.Add(new StyleEditor(s, () => Store.Current.Style, "Reprendre le style global", Changed, _win.Notify));
+            _style.Children.Add(new StyleEditor(s, () => Store.Current.Style, "Use the global style", Changed, _win.Notify));
     }
 
     Grid Option(OptionDef o)
@@ -231,15 +231,15 @@ public sealed class EditPage : ContentControl
                 d.SelectedDateChanged += (_, _) => { if (d.SelectedDate is { } x) Set(x.ToString("yyyy-MM-dd")); };
                 return Theme.Row(o.Label, d);
             case OptionType.Folder:
-                var path = Theme.Label(cur.Length == 0 ? "Images" : cur, 12, true);
-                var pick = Theme.Button("Choisir…", () =>
+                var path = Theme.Label(cur.Length == 0 ? "Pictures" : cur, 12, true);
+                var pick = Theme.Button("Choose…", () =>
                 {
-                    var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier de photos" };
+                    var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Photo folder" };
                     if (dlg.ShowDialog(_win) != true) return;
                     Set(dlg.FolderName);
                     path.Text = dlg.FolderName;
                 });
-                AutomationProperties.SetName(pick, "Choisir le dossier de photos");
+                AutomationProperties.SetName(pick, "Choose the photo folder");
                 return Ui.Grid("auto", "* auto", Ui.Stack(Orientation.Vertical, Theme.Label(o.Label), path).Margin(0, 3, 16, 3), pick.At(0, 1));
             default:
                 var t = new TextBox { Text = cur, MinWidth = 210, VerticalAlignment = VerticalAlignment.Center };
@@ -262,38 +262,38 @@ public sealed class SettingsPage : ScrollViewer
         double cur = scales.MinBy(x => Math.Abs(x - s.Scale));
         _locked = Theme.Switch(s.Locked, WidgetManager.SetLocked);
         _hidden = Theme.Switch(s.Hidden, WidgetManager.SetHidden);
-        _updateButton = Theme.Button("Rechercher", async () => { if (Updater.State == UpdateState.Ready) Updater.Restart(); else await Updater.Run(); });
+        _updateButton = Theme.Button("Check", async () => { if (Updater.State == UpdateState.Ready) Updater.Restart(); else await Updater.Run(); });
         AutomationProperties.SetLiveSetting(_update, AutomationLiveSetting.Polite);
         ShowUpdate();
         Loaded += (_, _) => { Updater.Changed += ShowUpdate; ShowUpdate(); };
         Unloaded += (_, _) => Updater.Changed -= ShowUpdate;
-        Pages.Scroll(this, Pages.Header("Réglages", "Comportement de l'application.").Margin(0, 0, 0, 8),
-            Theme.Section("Démarrage",
-                Theme.Row("Lancer Vitrail au démarrage de Windows", Theme.Switch(AutoStart.Enabled, v => AutoStart.Enabled = v))),
-            Theme.Section("Bureau",
-                Theme.Row("Taille des widgets", Theme.Combo(scales, cur, x => $"{x * 100:0} %", v => { s.Scale = v; Store.SaveSoon(); WidgetManager.ApplyScale(); })),
-                Theme.Row("Aligner sur la grille", Theme.Switch(s.Snap, v => { s.Snap = v; Store.SaveSoon(); }), "Les widgets se rangent sans se chevaucher."),
-                Theme.Row("Verrouiller les positions", _locked, "Empêche les déplacements accidentels."),
-                Theme.Row("Masquer tous les widgets", _hidden)),
-            Theme.Section("Performances",
-                Theme.Row("Suivi des fonds animés", Theme.Combo([0.1, 0.5, 2, 10], s.LivePeriod,
-                    x => x switch { 0.1 => "Fluide (10 images/s)", 0.5 => "Équilibré (2 images/s)", 2 => "Économe (toutes les 2 s)", _ => "Minimal (toutes les 10 s)" },
-                    v => { s.LivePeriod = v; Store.SaveSoon(); }), "Wallpaper Engine, Lively… En pause quand les widgets sont recouverts.")),
-            Theme.Section("Mises à jour",
-                Theme.Row("Mettre à jour automatiquement", Theme.Switch(s.AutoUpdate, v => { s.AutoUpdate = v; Store.SaveSoon(); }), "Vitrail interroge GitHub toutes les six heures et redémarre quand sa fenêtre est fermée."),
+        Pages.Scroll(this, Pages.Header("Settings", "How the app behaves.").Margin(0, 0, 0, 8),
+            Theme.Section("Startup",
+                Theme.Row("Start Vitrail with Windows", Theme.Switch(AutoStart.Enabled, v => AutoStart.Enabled = v))),
+            Theme.Section("Desktop",
+                Theme.Row("Widget size", Theme.Combo(scales, cur, x => $"{x * 100:0}%", v => { s.Scale = v; Store.SaveSoon(); WidgetManager.ApplyScale(); })),
+                Theme.Row("Snap to grid", Theme.Switch(s.Snap, v => { s.Snap = v; Store.SaveSoon(); }), "Widgets line up without overlapping."),
+                Theme.Row("Lock positions", _locked, "Prevents accidental moves."),
+                Theme.Row("Hide all widgets", _hidden)),
+            Theme.Section("Performance",
+                Theme.Row("Animated wallpaper tracking", Theme.Combo([0.1, 0.5, 2, 10], s.LivePeriod,
+                    x => x switch { 0.1 => "Smooth (10 frames/s)", 0.5 => "Balanced (2 frames/s)", 2 => "Light (every 2 s)", _ => "Minimal (every 10 s)" },
+                    v => { s.LivePeriod = v; Store.SaveSoon(); }), "Wallpaper Engine, Lively… Paused when the widgets are covered.")),
+            Theme.Section("Updates",
+                Theme.Row("Update automatically", Theme.Switch(s.AutoUpdate, v => { s.AutoUpdate = v; Store.SaveSoon(); }), "Vitrail checks GitHub every six hours and restarts once its window is closed."),
                 Ui.Grid("auto", "* auto", Ui.Stack(Orientation.Vertical, Theme.Label($"Version {Updater.Current}"), _update).V(VerticalAlignment.Center).Margin(0, 3, 16, 3), _updateButton.At(0, 1))),
-            Theme.Label($"Vitrail {typeof(Program).Assembly.GetName().Version?.ToString(3)} · Météo : Open-Meteo.com (CC BY 4.0), qui reçoit uniquement la ville choisie.", 12, true).Margin(2, 8));
+            Theme.Label($"Vitrail {typeof(Program).Assembly.GetName().Version?.ToString(3)} · Weather: Open-Meteo.com (CC BY 4.0), which only receives the chosen city.", 12, true).Margin(2, 8));
     }
 
     void ShowUpdate()
     {
-        _update.Text = Updater.Supported ? Updater.Message : "Version de développement : pas de mise à jour.";
+        _update.Text = Updater.Supported ? Updater.Message : "Development build: no updates.";
         _update.Visibility = _update.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _updateButton.Content = Updater.State == UpdateState.Ready ? "Redémarrer" : "Rechercher";
-        AutomationProperties.SetName(_updateButton, Updater.State == UpdateState.Ready ? "Redémarrer Vitrail" : "Rechercher une mise à jour");
+        _updateButton.Content = Updater.State == UpdateState.Ready ? "Restart" : "Check";
+        AutomationProperties.SetName(_updateButton, Updater.State == UpdateState.Ready ? "Restart Vitrail" : "Check for updates");
         _updateButton.IsEnabled = Updater.Supported && Updater.State is not (UpdateState.Checking or UpdateState.Downloading);
     }
 
-    /// <summary>Reprend l'état changé ailleurs (zone de notification, clic droit sur un widget).</summary>
+    /// <summary>Picks up the state changed elsewhere (notification area, right click on a widget).</summary>
     public void Sync() => (_locked.IsChecked, _hidden.IsChecked) = (Store.Current.Locked, Store.Current.Hidden);
 }

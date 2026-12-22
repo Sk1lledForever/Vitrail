@@ -3,8 +3,8 @@ using System.Buffers;
 namespace Vitrail.Glass;
 
 /// <summary>
-/// Rend une plaque de verre : flou, saturation, réfraction sur le biseau, dispersion, teinte, reflets, ombre.
-/// La géométrie (cartes de déplacement) est calculée une fois ; chaque déplacement ne fait que ré-échantillonner.
+/// Renders a glass plate: blur, saturation, refraction on the bezel, dispersion, tint, highlights, shadow.
+/// The geometry (displacement maps) is computed once; each move only resamples.
 /// </summary>
 public sealed unsafe class GlassRenderer
 {
@@ -15,14 +15,14 @@ public sealed unsafe class GlassRenderer
 
     public WriteableBitmap? Bitmap { get; private set; }
 
-    /// <summary>Luminance moyenne (0..1) du verre rendu : sert à choisir un texte clair ou sombre.</summary>
+    /// <summary>Average luminance (0..1) of the rendered glass, used to choose light or dark text.</summary>
     public double Luminance { get; private set; }
 
-    /// <param name="w">Largeur du verre, en pixels.</param>
-    /// <param name="h">Hauteur du verre, en pixels.</param>
-    /// <param name="margin">Marge pour l'ombre, en pixels.</param>
-    /// <param name="s">Pixels par DIP.</param>
-    /// <param name="st">Style à appliquer.</param>
+    /// <param name="w">Glass width, in pixels.</param>
+    /// <param name="h">Glass height, in pixels.</param>
+    /// <param name="margin">Margin for the shadow, in pixels.</param>
+    /// <param name="s">Pixels per DIP.</param>
+    /// <param name="st">Style to apply.</param>
     public void Configure(int w, int h, int margin, double s, GlassStyle st)
     {
         (_w, _h, _m) = (w, h, margin);
@@ -46,7 +46,7 @@ public sealed unsafe class GlassRenderer
         double hx = w / 2.0, hy = h / 2.0, half = Math.Min(hx, hy);
         double r = Math.Clamp(st.Radius * s, 1, half);
         double bezel = Math.Clamp(st.Bezel * s, 1, half);
-        double rn = Math.Min(half, Math.Max(r, bezel * 1.25)); // rayon des normales : évite une arête sur les diagonales
+        double rn = Math.Min(half, Math.Max(r, bezel * 1.25)); // normal radius: avoids an edge along the diagonals
         double rim = 1.3 * s, sigma = 18 * s, off = 6 * s;
         double spec = st.Specular, shadow = st.Shadow * 0.75;
         var lut = RefractionLut(bezel, st.Refraction);
@@ -80,7 +80,7 @@ public sealed unsafe class GlassRenderer
                     _dx[i] = (float)(-nx * m);
                     _dy[i] = (float)(-ny * m);
                 }
-                // Lumière venant du haut à gauche, avec le contre-reflet opposé typique du Liquid Glass.
+                // Light from the top left, with the opposite counter-highlight typical of Liquid Glass.
                 double dot = ex * -0.55 + ey * -0.835;
                 double edge = Math.Pow(Math.Abs(dot), 1.6) * (dot > 0 ? 1 : 0.7);
                 double line = Math.Clamp(1 - Math.Abs(depth - rim * 0.5) / rim, 0, 1);
@@ -91,7 +91,7 @@ public sealed unsafe class GlassRenderer
         });
     }
 
-    /// <summary>Déplacement (en pixels) selon la profondeur dans le biseau, par la loi de Snell (n = 1,5).</summary>
+    /// <summary>Displacement (in pixels) by depth in the bezel, from Snell's law (n = 1.5).</summary>
     static double[] RefractionLut(double bezel, double strength)
     {
         var lut = new double[129];
@@ -107,7 +107,7 @@ public sealed unsafe class GlassRenderer
         return lut;
     }
 
-    /// <summary>Redessine le verre dont le coin supérieur gauche est au pixel écran (x, y).</summary>
+    /// <summary>Redraws the glass whose top-left corner is at screen pixel (x, y).</summary>
     public void Render(Backdrop bd, int x, int y)
     {
         if (Bitmap is null) return;
@@ -180,7 +180,7 @@ public sealed unsafe class GlassRenderer
             float l = 0.2126f * r + 0.7152f * g + 0.0722f * b;
             r = l + (r - l) * _sat; g = l + (g - l) * _sat; b = l + (b - l) * _sat;
 
-            float k = _modulate ? 0.72f + 0.5f * l / 255 : 1; // la teinte garde le relief du fond
+            float k = _modulate ? 0.72f + 0.5f * l / 255 : 1; // the tint keeps the background's detail
             r += (_tr * k - r) * _tintA; g += (_tg * k - g) * _tintA; b += (_tb * k - b) * _tintA;
 
             float w = _light[i];
@@ -203,7 +203,7 @@ public sealed unsafe class GlassRenderer
         return t + (u - t) * fy;
     }
 
-    /// <summary>Flou boîte horizontal qui écrit le résultat transposé : deux appels = un flou 2D.</summary>
+    /// <summary>Horizontal box blur that writes its result transposed: two calls = a 2D blur.</summary>
     static void BoxTranspose(int[] src, int[] dst, int w, int h, int rad)
     {
         int mul = 65536 / (2 * rad + 1);
