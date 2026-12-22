@@ -1,0 +1,70 @@
+{
+  "name": "Discord",
+  "description": "Messages privés et mentions non lus de votre compte.",
+  "glyph": "E8BD",
+  "category": "Infos",
+  "sizes": ["S", "M", "L"],
+  "options": [
+    { "key": "names", "label": "Afficher les expéditeurs", "type": "bool", "default": "1" },
+    { "key": "content", "label": "Afficher le texte des messages", "type": "bool", "default": "0" }
+  ],
+  "sources": { "discord": { "type": "discord" } },
+  "sample": {
+    "discord": {
+      "running": true, "known": true, "unread": 3, "dot": false, "access": true,
+      "recent": [
+        { "from": "Camille", "text": "On se retrouve à 20 h ?", "at": "2026-01-01T18:42:00" },
+        { "from": "Noa", "text": "Merci pour le lien !", "at": "2026-01-01T17:15:00" }
+      ]
+    }
+  },
+  "layouts": {
+    "S": {
+      "type": "column", "click": { "open": "discord://-/channels/@me" },
+      "children": [
+        { "type": "row", "gap": 7, "children": [
+          { "type": "icon", "glyph": "E8BD", "size": 16, "color": "AccentText" },
+          { "type": "text", "text": "Discord", "size": 14, "weight": "bold", "color": "AccentText" }
+        ] },
+        { "type": "spacer", "grow": 1 },
+        { "type": "text", "if": "discord.known", "text": "{discord.unread|#,0}", "size": 40, "weight": "light" },
+        { "type": "text", "if": "discord.unread > 0", "text": "non lus", "size": 12.5, "color": "Fg2" },
+        { "type": "row", "if": "discord.known", "children": [
+          { "type": "text", "if": "discord.unread == 0", "text": "Aucun message privé", "size": 12, "color": "Fg2" }
+        ] },
+        { "type": "text", "if": "discord.dot", "text": "Salons non lus", "size": 11.5, "color": "Fg2" },
+        { "type": "column", "if": "!discord.known", "children": [
+          { "type": "text", "if": "!discord.running", "text": "Discord est fermé", "wrap": true, "size": 13, "weight": "semibold" },
+          { "type": "text", "if": "discord.running", "text": "Ouvrez la fenêtre de Discord", "wrap": true, "size": 13, "weight": "semibold" }
+        ] }
+      ]
+    }
+  },
+  "layout": {
+    "type": "column", "click": { "open": "discord://-/channels/@me" },
+    "children": [
+      { "type": "row", "gap": 7, "children": [
+        { "type": "icon", "glyph": "E8BD", "size": 16, "color": "AccentText" },
+        { "type": "text", "text": "Discord", "size": 14, "weight": "bold", "color": "AccentText", "grow": 1 },
+        { "type": "text", "if": "discord.unread > 0", "text": "{discord.unread|#,0} non lus", "size": 13, "weight": "semibold" },
+        { "type": "text", "if": "discord.dot", "text": "Salons non lus", "size": 12, "color": "Fg2" }
+      ] },
+      { "type": "list", "if": "option.names", "items": "discord.recent", "limit": 8, "gap": 7, "margin": [0, 10, 0, 0], "grow": 1, "valign": "start",
+        "template": { "type": "column", "children": [
+          { "type": "row", "gap": 8, "children": [
+            { "type": "text", "text": "{item.from}", "size": 13, "weight": "semibold", "grow": 1 },
+            { "type": "text", "text": "{item.at|HH:mm}", "size": 11.5, "color": "Fg2" }
+          ] },
+          { "type": "text", "if": "option.content", "text": "{item.text}", "size": 12, "color": "Fg2" }
+        ] } },
+      { "type": "column", "if": "discord.known", "children": [
+        { "type": "text", "if": "!discord.recent", "text": "Aucune notification récente", "size": 12, "color": "Fg2" }
+      ] },
+      { "type": "column", "if": "!discord.known", "children": [
+        { "type": "text", "if": "!discord.running", "text": "Discord est fermé", "size": 13, "weight": "semibold" },
+        { "type": "text", "if": "discord.running", "text": "Ouvrez la fenêtre de Discord", "size": 13, "weight": "semibold" }
+      ] },
+      { "type": "text", "if": "!discord.access", "text": "Autorisez l'accès aux notifications dans Windows", "size": 11.5, "color": "Fg2" }
+    ]
+  }
+}

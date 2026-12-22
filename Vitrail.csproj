@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('Assets\vitrail.ico')">Assets\vitrail.ico</ApplicationIcon>
+    <StartupObject>Vitrail.Program</StartupObject>
+    <Version>1.1.0</Version>
+    <!-- Pas de chemin personnel dans le fichier publié. -->
+    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
+    <Product>Vitrail</Product>
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+    <Using Include="System.Windows" />
+    <Using Include="System.Windows.Controls" />
+    <Using Include="System.Windows.Media" />
+    <Using Include="System.Windows.Media.Imaging" />
+    <Using Include="Vitrail.Core" />
+    <Using Include="Vitrail.Glass" />
+    <Using Include="Vitrail.Widgets" />
+    <Using Include="Vitrail.Views" />
+    <EmbeddedResource Include="Widgets\Custom\*.json" LogicalName="Vitrail.%(Filename)%(Extension)" />
+    <Resource Include="Assets\vitrail.ico" Condition="Exists('Assets\vitrail.ico')" />
+  </ItemGroup>
+</Project>
