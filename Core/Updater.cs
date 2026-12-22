@@ -126,12 +126,20 @@ public static class Updater
             await SelfTest(r.Version);
 
             // Windows permet de renommer un programme en cours, pas de l'écraser.
-            File.Delete(Old);
-            File.Move(Exe, Old);
-            try { File.Move(Temp, Exe); }
-            catch { File.Move(Old, Exe); throw; }
+            await Retry(() => File.Delete(Old));
+            await Retry(() => File.Move(Exe, Old));
+            try { await Retry(() => File.Move(Temp, Exe)); }
+            catch { await Retry(() => File.Move(Old, Exe)); throw; }
         }
-        finally { try { File.Delete(Temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+        finally { try { await Retry(() => File.Delete(Temp)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    }
+
+    /// <summary>Windows et l'antivirus gardent un programme quelques instants après sa fermeture.</summary>
+    static async Task Retry(Action act)
+    {
+        for (int i = 0; ; i++)
+            try { act(); return; }
+            catch (Exception e) when (i < 20 && e is (IOException or UnauthorizedAccessException)) { await Task.Delay(250); }
     }
 
     /// <summary>La nouvelle version doit savoir démarrer sur ce PC avant de remplacer l'ancienne.</summary>
